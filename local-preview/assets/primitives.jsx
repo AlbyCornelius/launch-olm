@@ -776,12 +776,11 @@ function Header() {
           onClick={() => setMenuOpen(false)}>
           <span aria-hidden="true">×</span>
         </button>
-        {/* Decorative drawer header — small eyebrow + faint coordinate row,
-            same vocabulary as the in-page eyebrows so the panel feels like
-            it was designed for the brand, not bolted on. */}
+        {/* Drawer header — eyebrow only. The decorative coordinate row was
+            removed per feedback; navigation labels carry the panel without
+            extra chrome. */}
         <div className="mobile-nav-head" aria-hidden="true">
           <span className="mobile-nav-eyebrow">Navigate</span>
-          <span className="mobile-nav-coord">39.27° N · 09.05° E</span>
         </div>
         <ul className="mobile-nav-list">
           {nav.map((n, i) =>

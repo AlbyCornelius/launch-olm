@@ -2432,16 +2432,30 @@ main.subpage { padding-top: 120px; }
   .rm-node:active .rm-node-dot   { transform: scale(0.94); }
   .rm-node-label,
   .rm-node-meta {
-    position: static; transform: none;
+    position: static; transform: none !important;
+    /* Clear desktop's `bottom: 38px` so the label doesn't try to anchor
+       to a non-existent absolute parent on mobile. */
+    bottom: auto; top: auto; left: auto; right: auto;
     grid-column: 2; grid-row: 1;
     align-items: flex-start; text-align: left;
     width: auto; max-width: none;
+    white-space: normal;
     opacity: 1;                /* always visible on mobile */
+    pointer-events: auto;
     padding-top: 4px;
     /* Stack the inner spans (year / title / sub for top-meta;
        partner / role for bottom-meta) as a vertical block. */
     display: flex; flex-direction: column; gap: 4px;
   }
+  /* Desktop's `.rm-node.is-open .rm-node-label-top { transform: translateX(-50%) translateY(-4px) }`
+     bleeds into mobile and yanks the label off-screen. Force it off here. */
+  .rm-node.is-open .rm-node-label,
+  .rm-node.is-open .rm-node-label-top,
+  .rm-node.is-hover .rm-node-label,
+  .rm-node.is-hover .rm-node-label-top { transform: none !important; }
+  /* The label child texts also unwrap on mobile — the desktop title
+     uses `white-space: nowrap` which causes overflow at narrow widths. */
+  .rm-node-title { white-space: normal !important; }
   /* Place the bottom-meta below the top-meta in a single column on the
      right of the dot. */
   .rm-node-meta-top { grid-column: 2; grid-row: 1; }

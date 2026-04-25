@@ -348,7 +348,9 @@ function FooterCTA() {
     <section id="contact" className="overlook" data-screen-label="08 Overlook">
       <div className="overlook-inner">
         <Reveal>
-          <img className="overlook-lockup" src="assets/logo_overlook_white.png" alt="OLM — Orbital Launch Means" />
+          {/* Overlook lockup removed — feedback was the OLM mark here is
+              redundant with the header lockup and footer mark already on
+              page. Heading + body now carry the section on their own. */}
           <h2 className="overlook-h" style={{ fontSize: "70.008px" }}>
             Making Europe multiplanetary. <Em>Together.</Em>
           </h2>
