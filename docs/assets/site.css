@@ -1,0 +1,2982 @@
+/* OLM site — application styles on top of tokens.css */
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #000; color: #fff; font-family: var(--olm-font-sans); }
+a { color: inherit; text-decoration: none; transition: opacity 220ms var(--olm-ease); }
+a:hover { opacity: 0.72; }
+button { font-family: inherit; }
+img { display: block; max-width: 100%; }
+
+#root { position: relative; min-height: 100vh; }
+
+/* ================= Seamless atmospheric descent background =================
+   The descent photograph is split into two slices so the coastline + launch
+   facility never compress too early on tall viewports.
+     • TOP  — `bg_descent_top.png` — space + moon + upper sky. Pinned to the
+       top of the document at full width.
+     • BOTTOM — `bg_descent_bottom.png` — cirrus → horizon → coast → OLM
+       launch facility (wide landscape, moon cropped out). Pinned to the
+       bottom of the document at full width, fully uncropped.
+     • MIDDLE — a clear atmospheric blue gradient, colors sampled from the
+       seams of the two slices, bridges them seamlessly on any doc height.
+       On short documents the slices touch; on tall ones the clear blue
+       extends and the descent still reads as continuous.
+*/
+.sky-bg {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  overflow: hidden;
+  /* Multi-layered atmospheric middle:
+       1. Scattered high-altitude cirrus — soft elongated white wisps at low
+          opacity, positioned at different heights so the middle band doesn't
+          read as flat color. Sized as a percentage of the container so they
+          land wherever there's "sky" between the two photo slices.
+       2. Vertical blue gradient — starts DARKER and holds the space-blue
+          tone longer before easing into the cirrus-blue at the bottom, so
+          the high-altitude feel extends well past the top slice. Endpoints
+          still sampled from the photo seams for invisible joins. */
+  background:
+    /* wisp 1 — upper-middle, near the space band */
+    radial-gradient(ellipse 70% 4% at 30% 32%, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 70%),
+    radial-gradient(ellipse 55% 3% at 72% 38%, rgba(255,255,255,0.09) 0%, rgba(255,255,255,0) 70%),
+    /* wisp 2 — true middle */
+    radial-gradient(ellipse 85% 3% at 18% 50%, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 70%),
+    radial-gradient(ellipse 60% 2.5% at 78% 56%, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 70%),
+    /* wisp 3 — lower middle, easing toward the bottom slice */
+    radial-gradient(ellipse 95% 4% at 50% 68%, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 72%),
+    radial-gradient(ellipse 50% 2% at 22% 74%, rgba(255,255,255,0.11) 0%, rgba(255,255,255,0) 70%),
+    /* Deep-to-light atmospheric gradient. Colour-matched to the upper sky
+       of bg_descent_bottom.png so the photograph fades in invisibly —
+       sampled mean of the top 5% of the photo is ≈#4372a5 (cool mid-blue);
+       the 86–100% stops sit on that value so the mask blend has zero hue
+       step across the join. */
+    linear-gradient(to bottom in oklab,
+      #1b3a60 0%,
+      #23496f 14%,
+      #2c577e 28%,
+      #36648b 44%,
+      #3d6d95 58%,
+      #427aa5 72%,
+      #4981ae 86%,
+      #4e87b5 100%);
+}
+/* TOP slice — space with moon. Soft fade into the blue bridge below. */
+.sky-bg::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  width: 100%;
+  aspect-ratio: 3072 / 3192;
+  background-image: url("bg_descent_top.png");
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  background-position: center top;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
+}
+/* BOTTOM slice — cirrus + horizon + coast + launch facility, pinned to bottom.
+   Launch site sits just above the footer on every document height. */
+.sky-bg::after {
+  content: "";
+  position: absolute;
+  /* Offset from the bottom by the footer's height so the coastal image ENDS
+     just above the footer instead of being crushed behind it. --footer-h is
+     set at runtime from SiteFooter's measured height (see App effect). */
+  bottom: var(--footer-h, 300px); left: 0; right: 0;
+  width: 100%;
+  /* Anchor by HEIGHT instead of aspect-ratio so the coastal slice always has
+     substantial vertical presence regardless of viewport width. The image is
+     ~1.80:1 — using 78vh ensures the horizon, coast, mountains, and launch
+     facility all have visible space. `background-size: cover` preserves the
+     image's natural aspect (no squeeze); the sides crop gracefully since the
+     coastal composition is roughly centered. */
+  height: 78vh;
+  min-height: 560px;
+  max-height: 980px;
+  background-image: url("bg_descent_bottom.png");
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  /* Very long, gentle fade — starts dissolving almost immediately at the
+     top of the slice so the coastal photo blends into the gradient over
+     its full upper half. Combined with the colour-matched gradient endpoint
+     above, the join is effectively invisible. */
+  mask-image: linear-gradient(to top, #000 0%, #000 20%, rgba(0,0,0,0.88) 40%, rgba(0,0,0,0.62) 60%, rgba(0,0,0,0.28) 82%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 20%, rgba(0,0,0,0.88) 40%, rgba(0,0,0,0.62) 60%, rgba(0,0,0,0.28) 82%, transparent 100%);
+}
+/* Subtle noise dither to avoid any compression banding in the solid-sky band */
+.sky-noise {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  opacity: 0.04;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 1 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/></svg>");
+}
+
+/* Stars layer is now baked into the photograph — hide the procedural one */
+.stars { display: none; }
+
+/* ─── Aircraft + contrail — a DISCREET element in the far mid-sky.
+   Small, subtle, and drifting through the cirrus layer of the descent. Sized
+   to read as a distant aircraft — not a hero moment. Anchored at ~45% of the
+   document height (the central atmospheric band). Edges masked so it blends
+   seamlessly into the surrounding sky. */
+.sky-aircraft { display: none; }
+@media (max-width: 860px) {
+  .sky-aircraft { width: 70%; left: 22%; top: 42%; }
+}
+
+/* Every content band sits above the sky */
+main, footer.site, section { position: relative; z-index: 3; }
+/* Header stays fixed/sticky — see .site-header rule below. Only ensure it's above sky. */
+header.site { z-index: 100; }
+
+/* ─── Reveal — cloud-dissolve scroll motion ──────────────
+   Each Reveal block reads its position relative to viewport center via the
+   global rAF loop in primitives.jsx, which writes two custom properties:
+   --cx (horizontal drift in px) and --co (opacity 0-1). Kept deliberately
+   subtle — small lateral travel, mild opacity dip, no blur — so the motion
+   reads as an atmospheric breath rather than a transition effect. The
+   long, eased transition lags scroll so things "drift" rather than snap.
+   Reduced-motion users get effectively no motion. */
+.reveal { /* default state — JS may upgrade to .reveal-cloud */ }
+.reveal-cloud {
+  --co: 1;
+  opacity: var(--co);
+  transition: opacity 620ms cubic-bezier(.22,.61,.36,1);
+  will-change: opacity;
+}
+
+/* Pointer-push field was removed — motion is now purely scroll-reactive. */
+
+/* ================= Header ================= */
+.site-header {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  padding: 22px 40px;
+  display: flex; align-items: center; gap: 24px;
+  transition: padding 420ms var(--olm-ease), background 420ms var(--olm-ease), backdrop-filter 420ms var(--olm-ease), border-color 420ms var(--olm-ease);
+  border-bottom: 1px solid transparent;
+}
+.site-header.scrolled {
+  padding: 14px 40px;
+  background: rgba(5, 16, 31, 0.42);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.site-header .brand {
+  display: inline-flex; align-items: center;
+  /* Satisfying "pop" on hover and a quick press on click. Spring easing
+     overshoots subtly so the lockup feels like a physical chip. */
+  transform-origin: left center;
+  transition: transform 420ms cubic-bezier(.2, .9, .3, 1.4);
+  will-change: transform;
+}
+.site-header .brand:hover { transform: scale(1.08) translateY(-1px); }
+.site-header .brand:active {
+  transform: scale(0.92);
+  transition-duration: 110ms;
+}
+.site-header .brand img {
+  height: 44px; width: auto;
+  /* Animate transform on the img itself too so the spring lands visibly
+     even if a stacking context clips the parent's scale. */
+  transition: height 420ms var(--olm-ease),
+              transform 420ms cubic-bezier(.2, .9, .3, 1.4),
+              filter 240ms var(--olm-ease);
+  image-rendering: -webkit-optimize-contrast;
+  filter: drop-shadow(0 2px 8px rgba(0,0,0,0.25));
+  will-change: transform;
+}
+.site-header .brand:hover img {
+  transform: scale(1.04);
+  filter: drop-shadow(0 6px 18px rgba(0,0,0,0.45));
+}
+.site-header .brand:active img {
+  transform: scale(0.95);
+  transition-duration: 110ms;
+}
+.site-header.scrolled .brand img { height: 34px; }
+.site-header nav {
+  margin-left: auto;
+  display: flex; align-items: center; gap: 34px;
+}
+.site-header nav a {
+  font-size: 15px; font-weight: 400; color: rgba(255,255,255,0.9);
+  letter-spacing: 0.01em;
+  /* Slick hover/click micro-interaction: the link lifts 1px and grows a
+     scaling underline on hover; presses down into a tight pop on click.
+     Spring-y cubic-bezier overshoots just enough to feel tactile. */
+  position: relative; display: inline-block;
+  transition: color 180ms var(--olm-ease),
+              transform 320ms cubic-bezier(.2, .9, .3, 1.35);
+  will-change: transform;
+}
+.site-header nav a:not(.btn)::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -6px;
+  height: 1px; background: currentColor; opacity: 0.85;
+  transform-origin: left center; transform: scaleX(0);
+  transition: transform 340ms cubic-bezier(.2, .9, .3, 1.2);
+  pointer-events: none;
+}
+.site-header nav a:not(.btn):hover { color: #fff; transform: translateY(-1px); }
+.site-header nav a:not(.btn):hover::after { transform: scaleX(1); }
+.site-header nav a:not(.btn):active {
+  transform: translateY(0) scale(0.94);
+  transition-duration: 90ms;
+}
+.site-header nav .btn {
+  font-size: 13px;
+  padding: 14px 22px;
+  margin-left: 12px;
+}
+
+/* ================= Mobile nav (≤860px only) =================
+   The desktop header is byte-identical above 860px — these rules only fire
+   on phone-class viewports, where the wide horizontal link list won't fit.
+   Pattern: hide the inline links (already done by the existing 860px rule
+   below), surface a hamburger toggle on the right edge of the header, and
+   render a fixed slide-down drawer that mirrors the same nav as a stacked
+   list with the Partner CTA at the bottom. */
+.nav-toggle {
+  /* Hidden by default; the @media block at the bottom of this file flips it
+     to display:flex on phone widths. Keeping the show rule co-located with
+     the other mobile rules avoids an out-of-band media query here. */
+  display: none;
+  position: relative;
+  width: 44px; height: 44px; /* hit target */
+  margin-left: auto;
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.22);
+  border-radius: 4px;
+  cursor: pointer;
+  align-items: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 220ms var(--olm-ease), background 220ms var(--olm-ease);
+}
+.nav-toggle:hover { border-color: rgba(255,255,255,0.45); background: rgba(255,255,255,0.04); }
+.nav-toggle:active { transform: scale(0.94); }
+.nav-toggle-icon,
+.nav-toggle-icon::before,
+.nav-toggle-icon::after {
+  content: "";
+  display: block;
+  width: 18px; height: 1.5px;
+  background: rgba(255,255,255,0.92);
+  border-radius: 1px;
+  transition: transform 240ms var(--olm-ease), opacity 180ms var(--olm-ease), top 240ms var(--olm-ease);
+}
+.nav-toggle-icon { position: relative; }
+.nav-toggle-icon::before { position: absolute; left: 0; top: -6px; }
+.nav-toggle-icon::after  { position: absolute; left: 0; top:  6px; }
+/* Open state: morph into an X. */
+.nav-toggle-icon[data-open="true"] { background: transparent; }
+.nav-toggle-icon[data-open="true"]::before { top: 0; transform: rotate(45deg); }
+.nav-toggle-icon[data-open="true"]::after  { top: 0; transform: rotate(-45deg); }
+
+.mobile-nav-scrim {
+  position: fixed; inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 99;
+  animation: olm-fade-in 240ms var(--olm-ease);
+}
+@keyframes olm-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+.mobile-nav-drawer {
+  /* Hidden off-screen by default; CSS at the mobile breakpoint slides it in
+     when the header has .nav-open. At desktop widths the drawer is fully
+     hidden via display:none — no risk of orphan event targets. */
+  display: none;
+  position: fixed;
+  top: 0; right: 0;
+  width: min(86vw, 360px);
+  height: 100dvh;
+  background: rgba(5, 16, 31, 0.96);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-left: 1px solid rgba(255,255,255,0.08);
+  z-index: 100;
+  padding: 96px 28px 32px;
+  flex-direction: column;
+  gap: 4px;
+  transform: translateX(100%);
+  transition: transform 320ms var(--olm-ease);
+  overflow-y: auto;
+}
+.mobile-nav-drawer.open { transform: translateX(0); }
+.mobile-nav-list {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.mobile-nav-list a {
+  display: block;
+  padding: 16px 4px;
+  font-size: 18px; font-weight: 400;
+  color: rgba(255,255,255,0.92);
+  text-decoration: none;
+  letter-spacing: -0.01em;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  transition: color 180ms var(--olm-ease), padding-left 220ms var(--olm-ease);
+}
+.mobile-nav-list a:hover,
+.mobile-nav-list a:active { color: #fff; padding-left: 8px; }
+.mobile-nav-cta {
+  margin-top: 28px;
+  align-self: flex-start;
+}
+
+/* ================= Buttons ================= */
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-family: var(--olm-font-sans);
+  font-size: 12px; font-weight: 500;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  padding: 13px 20px;
+  border-radius: 2px;
+  border: 1px solid #fff;
+  cursor: pointer;
+  transition: background 220ms var(--olm-ease), color 220ms var(--olm-ease), opacity 220ms var(--olm-ease),
+              transform 320ms cubic-bezier(.2, .9, .3, 1.35);
+  will-change: transform;
+  text-decoration: none;
+}
+.btn:hover { transform: translateY(-1px) scale(1.02); }
+.btn:active {
+  transform: translateY(0) scale(0.96);
+  transition-duration: 90ms;
+}
+.btn .arrow { opacity: 0.6; transition: transform 220ms var(--olm-ease); }
+.btn:hover .arrow { transform: translateX(2px); }
+.btn-primary { background: #fff; color: #000; }
+.btn-primary:hover { background: rgba(255,255,255,0.88); opacity: 1; }
+.btn-outline { background: transparent; color: #fff; }
+.btn-outline:hover { background: #fff; color: #000; opacity: 1; }
+
+/* Header-scoped override — the "Partner with OLM" CTA in the top nav is
+   a permanent white chip (not a hover-reveal). Hover/press animations
+   from the global micro-interaction layer still apply (lift + spring). */
+.btn-outline.desktop-cta {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+}
+.btn-outline.desktop-cta:hover {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+  opacity: 1;
+}
+.btn-on-light { border-color: #0a0a0a; color: #0a0a0a; background: transparent; }
+.btn-on-light:hover { background: #0a0a0a; color: #fff; opacity: 1; }
+.btn-ghost { border: none; padding: 10px 0; color: rgba(255,255,255,0.72); }
+.btn-ghost:hover { color: #fff; opacity: 1; }
+
+/* ================= Global clickable micro-interactions =================
+   One consistent "spring + press" hover/click across the site — every link
+   that functions as a button or standalone action gets a tiny lift plus a
+   crisp press on :active. Spring easing overshoots subtly so the click
+   lands with a tactile pop. */
+
+/* Footer text links (Company / Resources / Newsroom, etc.) */
+.site-footer a.link {
+  display: inline-block; position: relative;
+  transition: color 180ms var(--olm-ease),
+              transform 320ms cubic-bezier(.2, .9, .3, 1.35);
+  will-change: transform;
+}
+.site-footer a.link::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -3px;
+  height: 1px; background: currentColor; opacity: 0.7;
+  transform-origin: left center; transform: scaleX(0);
+  transition: transform 320ms cubic-bezier(.2, .9, .3, 1.2);
+  pointer-events: none;
+}
+.site-footer a.link:hover { color: #fff; transform: translateY(-1px); }
+.site-footer a.link:hover::after { transform: scaleX(1); }
+.site-footer a.link:active {
+  transform: translateY(0) scale(0.94);
+  transition-duration: 90ms;
+}
+
+/* Footer legal links and the bottom-row anchors */
+.site-footer .bottom .legal a,
+.site-footer .bottom a {
+  display: inline-block;
+  transition: color 180ms var(--olm-ease),
+              transform 320ms cubic-bezier(.2, .9, .3, 1.35);
+}
+.site-footer .bottom .legal a:hover,
+.site-footer .bottom a:hover { color: #fff; transform: translateY(-1px); }
+.site-footer .bottom .legal a:active,
+.site-footer .bottom a:active {
+  transform: scale(0.94); transition-duration: 90ms;
+}
+
+/* Footer social icons */
+.site-footer .social-row a {
+  transition: color 160ms var(--olm-ease),
+              background 160ms var(--olm-ease),
+              border-color 160ms var(--olm-ease),
+              transform 320ms cubic-bezier(.2, .9, .3, 1.4);
+  will-change: transform;
+}
+.site-footer .social-row a:hover { transform: translateY(-2px) scale(1.08); }
+.site-footer .social-row a:active {
+  transform: scale(0.9); transition-duration: 90ms;
+}
+
+/* Newsroom CTA pill + the Partner dialog submit link */
+.nr-cta {
+  transition: background 160ms var(--olm-ease),
+              color 160ms var(--olm-ease),
+              transform 320ms cubic-bezier(.2, .9, .3, 1.35);
+}
+.nr-cta:hover { transform: translateY(-1px) scale(1.03); }
+.nr-cta:active {
+  transform: scale(0.94); transition-duration: 90ms;
+}
+
+/* Partner dialog inline email + any inline .link used inside body copy */
+a.inline-link, .inline-link {
+  display: inline-block;
+  transition: color 180ms var(--olm-ease),
+              transform 280ms cubic-bezier(.2, .9, .3, 1.35);
+}
+a.inline-link:hover, .inline-link:hover { transform: translateY(-1px); }
+a.inline-link:active, .inline-link:active {
+  transform: scale(0.96); transition-duration: 80ms;
+}
+
+/* Plain <button>s that aren't .btn (e.g. form close-buttons, node toggles) */
+button:not(.btn) {
+  transition: color 180ms var(--olm-ease),
+              background 180ms var(--olm-ease),
+              border-color 180ms var(--olm-ease),
+              transform 320ms cubic-bezier(.2, .9, .3, 1.35);
+  will-change: transform;
+}
+button:not(.btn):hover:not(:disabled) { transform: translateY(-1px) scale(1.02); }
+button:not(.btn):active:not(:disabled) {
+  transform: translateY(0) scale(0.95);
+  transition-duration: 90ms;
+}
+
+/* Roadmap node buttons — give the dot a click pop too */
+.rm-node button, .rm-node-dot {
+  transition: transform 320ms cubic-bezier(.2, .9, .3, 1.4),
+              background 200ms var(--olm-ease),
+              border-color 200ms var(--olm-ease);
+}
+.rm-node:hover .rm-node-dot { transform: scale(1.08); }
+.rm-node:active .rm-node-dot { transform: scale(0.9); transition-duration: 90ms; }
+
+/* Respect reduced-motion — if the user has asked for less motion, drop the
+   lift/scale transforms but keep colour feedback so hover still reads. */
+@media (prefers-reduced-motion: reduce) {
+  .btn, .btn:hover, .btn:active,
+  .site-header nav a, .site-header nav a:hover, .site-header nav a:active,
+  .site-header .brand, .site-header .brand:hover, .site-header .brand:active,
+  .site-footer .footer-brand, .site-footer .footer-brand:hover, .site-footer .footer-brand:active,
+  .site-footer a.link, .site-footer a.link:hover, .site-footer a.link:active,
+  .site-footer .social-row a, .site-footer .social-row a:hover, .site-footer .social-row a:active,
+  .nr-cta, .nr-cta:hover, .nr-cta:active,
+  button:not(.btn), button:not(.btn):hover, button:not(.btn):active {
+    transform: none !important;
+  }
+}
+
+/* ================= Section primitives ================= */
+/* Tightened default spacing (user request: "bring all blocks closer to each
+   other by default — neater, not too close, no awkward blanks"). Previously
+   120/96; 90/72 still breathes on wide viewports but closes the dead air
+   between sections. */
+.band { padding: 90px 40px; position: relative; }
+.band-narrow { padding: 72px 40px; position: relative; }
+/* Services section is dense (4 cards + certifications row) — tighten its
+   vertical padding so it doesn't feel over-aired. */
+#services.band { padding-top: 72px; padding-bottom: 64px; }
+/* Roadmap → Thesis pair: user called out the gap between the horizontal
+   timeline and "A platform business for Europe's next aerospace decade."
+   as too large. Halve both sides of the join. */
+#roadmap.band { padding-bottom: 48px; }
+.thesis.band { padding-top: 48px; padding-bottom: 32px; }
+/* Homepage Roadmap: push the timeline down toward the middle of its band
+   so it doesn't hug the heading and leave a dead zone below — user asked
+   for it to feel more centered with less gap before the next section. */
+#roadmap .rm-timeline-static { margin-top: 96px; }
+.container { max-width: 1200px; margin: 0 auto; }
+.container-narrow { max-width: 880px; margin: 0 auto; }
+
+.label {
+  font-size: 12px; font-weight: 500;
+  letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.58);
+  display: inline-flex; align-items: center; gap: 12px;
+}
+.label::before { content: ""; width: 22px; height: 1px; background: rgba(255,255,255,0.38); }
+.label.on-light { color: rgba(10,10,10,0.6); }
+.label.on-light::before { background: rgba(10,10,10,0.4); }
+
+.h1-display {
+  font-size: clamp(54px, 7.2vw, 104px);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  margin: 0;
+  text-wrap: balance;
+}
+.h2 {
+  font-size: clamp(32px, 3.2vw, 52px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+  margin: 0;
+  text-wrap: balance;
+}
+.h3 {
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  font-weight: 600;
+  margin: 0;
+}
+.lead {
+  font-size: 18px; line-height: 1.55;
+  color: rgba(255,255,255,0.78);
+  margin: 0;
+  text-wrap: pretty;
+}
+.body { font-size: 15px; line-height: 1.6; color: rgba(255,255,255,0.72); margin: 0; text-wrap: pretty; }
+.on-light .lead, .on-light .body { color: rgba(10,10,10,0.76); }
+.on-light .h2, .on-light .h3, .on-light .h1-display { color: #0a0a0a; }
+
+.italic { font-style: italic; font-weight: 400; }
+
+hr.rule { border: 0; border-top: 1px solid rgba(255,255,255,0.14); margin: 0; }
+hr.rule.on-light { border-top-color: rgba(10,10,10,0.14); }
+
+/* ================= Altitude rail (right edge) ================= */
+.alt-rail {
+  position: fixed; top: 0; bottom: 0; right: 24px;
+  width: 118px; z-index: 50; pointer-events: none;
+  display: flex; align-items: stretch; gap: 10px;
+  padding: 120px 0 120px;
+}
+.alt-rail .line {
+  position: relative; width: 1px;
+  background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.22) 6%, rgba(255,255,255,0.22) 94%, transparent);
+}
+.alt-rail .tick {
+  position: absolute; left: -3px; width: 7px; height: 1px; background: rgba(255,255,255,0.55);
+}
+.alt-rail .marks {
+  flex: 1; display: flex; flex-direction: column; justify-content: space-between;
+}
+.alt-rail .mark {
+  font-family: var(--olm-font-mono);
+  font-size: 10px; letter-spacing: 0.08em;
+  color: rgba(255,255,255,0.62);
+}
+.alt-rail .mark .v { font-weight: 500; color: rgba(255,255,255,0.85); }
+.alt-rail .mark .n { font-size: 9px; opacity: 0.65; margin-top: 2px; }
+@media (max-width: 1100px) { .alt-rail { display: none; } }
+
+/* When rail crosses into bright bands, tint dark */
+.alt-rail.light .line {
+  background: linear-gradient(to bottom, transparent, rgba(10,10,10,0.3) 6%, rgba(10,10,10,0.3) 94%, transparent);
+}
+.alt-rail.light .tick { background: rgba(10,10,10,0.6); }
+.alt-rail.light .mark { color: rgba(10,10,10,0.6); }
+.alt-rail.light .mark .v { color: rgba(10,10,10,0.9); }
+
+/* ================= Hero ================= */
+.hero {
+  min-height: 108vh;
+  padding: 240px 40px 120px;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  overflow: hidden; position: relative;
+}
+.hero .moon {
+  position: absolute; top: 170px; right: 12%;
+  width: 86px; opacity: 0.96; pointer-events: none;
+}
+/* Clean, sparse satellite lights — all white by default, 2 marked red per brand rules */
+.hero .sat-field { position: absolute; inset: 90px 0 auto 0; height: 60vh; pointer-events: none; }
+.hero .sat-field .sat {
+  position: absolute;
+  width: 3px; height: 3px; border-radius: 50%;
+  background: rgba(255,255,255,0.75);
+  box-shadow: 0 0 6px rgba(255,255,255,0.4);
+  animation: sat-pulse 3.6s var(--olm-ease) infinite;
+}
+.hero .sat-field .sat.red {
+  width: 5px; height: 5px;
+  background: var(--olm-accent-red);
+  box-shadow: 0 0 10px var(--olm-accent-red-dim);
+}
+@keyframes sat-pulse { 0%,100% { opacity: .85; } 50% { opacity: .35; } }
+.hero .eyebrow { margin-bottom: 24px; }
+.hero .sub {
+  color: rgba(255,255,255,0.78);
+  font-size: 19px; line-height: 1.55;
+  max-width: 620px;
+  /* Top margin lifted from 28→56px so the lead has real breathing room
+     beneath the headline — the three-line "Standardized./Scalable./Operational."
+     is a typographic statement and benefits from the pause before the body
+     copy starts explaining what we do. */
+  margin: 56px 0 40px;
+  text-wrap: pretty;
+}
+.hero .cta-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.hero .standardized {
+  display: flex; flex-wrap: wrap; gap: 14px 28px;
+  margin: 0 0 28px;
+  font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase;
+  font-weight: 500; color: rgba(255,255,255,0.7);
+}
+.hero .standardized span { display: inline-flex; align-items: center; gap: 10px; }
+.hero .standardized span::before { content: ""; width: 6px; height: 1px; background: rgba(255,255,255,0.45); }
+
+/* ================= What we build — services grid ================= */
+.services {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 0;
+  border-top: 1px solid rgba(255,255,255,0.14);
+  border-bottom: 1px solid rgba(255,255,255,0.14);
+}
+.service {
+  padding: 32px 28px 36px;
+  border-right: 1px solid rgba(255,255,255,0.14);
+  display: flex; flex-direction: column; gap: 18px;
+  min-height: 280px;
+}
+.service:last-child { border-right: none; }
+.service .icon { height: 52px; width: auto; object-fit: contain; align-self: flex-start; opacity: 0.95; }
+.service .num {
+  font-family: var(--olm-font-mono); font-size: 11px;
+  color: rgba(255,255,255,0.45); letter-spacing: 0.08em;
+}
+.service .title {
+  font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  color: #fff;
+}
+.service .copy { font-size: 14px; line-height: 1.55; color: rgba(255,255,255,0.72); margin: 0; }
+@media (max-width: 960px) {
+  .services { grid-template-columns: repeat(2, 1fr); }
+  .service:nth-child(2) { border-right: none; }
+  .service:nth-child(1), .service:nth-child(2) { border-bottom: 1px solid rgba(255,255,255,0.14); }
+}
+
+/* ================= Certifications row ================= */
+.certifications-row {
+  margin-top: 40px;
+  display: flex; align-items: center; gap: 32px;
+  padding: 18px 0;
+  flex-wrap: wrap;
+}
+.cert-label {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.56);
+  white-space: nowrap;
+}
+.cert-slots {
+  display: flex; gap: 12px; flex-wrap: wrap; flex: 1;
+}
+.cert-slot {
+  min-width: 110px;
+  height: 40px;
+  padding: 0 18px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px dashed rgba(255,255,255,0.20);
+  background: rgba(255,255,255,0.03);
+  font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: rgba(255,255,255,0.62);
+}
+.cert-slot img {
+  max-height: 26px; max-width: 90%; object-fit: contain;
+  filter: brightness(0) invert(1); opacity: 0.82;
+}
+@media (max-width: 700px) {
+  .certifications-row { flex-direction: column; align-items: flex-start; gap: 14px; }
+}
+
+/* ================= Applications rows ================= */
+.apps { display: flex; flex-direction: column; }
+.app-row {
+  display: grid; grid-template-columns: 280px 1fr auto; gap: 32px;
+  align-items: center;
+  padding: 34px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.14);
+}
+.app-row:first-child { border-top: 1px solid rgba(255,255,255,0.14); }
+.app-row .alt { font-family: var(--olm-font-mono); font-size: 11px; letter-spacing: 0.08em; color: rgba(255,255,255,0.5); }
+.app-row .title { font-size: 15px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; margin: 4px 0 6px; }
+.app-row .copy { font-size: 14px; color: rgba(255,255,255,0.72); }
+.app-row .guide { height: 1px; background: linear-gradient(to right, rgba(255,255,255,0.4), rgba(255,255,255,0.08)); }
+.app-row .asset { height: auto; max-width: 240px; opacity: 0.97; justify-self: end; }
+
+/* ================= Sardinia (dark / coastal) ================= */
+.sardinia {
+  position: relative; overflow: hidden;
+  padding: 96px 40px 24px;
+}
+/* When Strategic rationale follows Sardinia, tighten the join — the globe
+   + coord table both end well before the section edge, so the default
+   72px top padding on .band-narrow made the gap feel like dead air. */
+.sardinia + .band-narrow { padding-top: 32px; }
+.sardinia .ground {
+  position: absolute; bottom: -20px; left: 0; right: 0; width: 100%;
+  object-fit: cover; object-position: bottom center;
+  opacity: 0.98; pointer-events: none;
+  mask-image: linear-gradient(to top, #000 70%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, #000 70%, transparent 100%);
+}
+.sardinia-left { display: flex; flex-direction: column; gap: 36px; }
+.sardinia-coords {
+  border-top: 1px solid rgba(255,255,255,0.18);
+}
+.sardinia-coords .coord-row {
+  display: grid; grid-template-columns: 140px 1fr;
+  align-items: baseline;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.14);
+}
+.sardinia-coords .k {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+}
+.sardinia-coords .v {
+  font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.92);
+  letter-spacing: -0.005em;
+}
+.sardinia .copy-col { align-self: end; }
+.sardinia .meta {
+  margin-top: 28px;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 0; border-top: 1px solid rgba(255,255,255,0.18);
+}
+.sardinia .meta div {
+  padding: 16px 16px 18px 0;
+  border-right: 1px solid rgba(255,255,255,0.18);
+}
+.sardinia .meta div:last-child { border-right: none; padding-right: 0; padding-left: 16px; }
+.sardinia .meta .k {
+  font-family: var(--olm-font-mono); font-size: 10px; letter-spacing: 0.18em;
+  text-transform: uppercase; color: rgba(255,255,255,0.55);
+}
+.sardinia .meta .v {
+  font-size: 17px; font-weight: 500; color: rgba(255,255,255,0.96);
+  margin-top: 4px; letter-spacing: -0.01em;
+}
+
+/* ================= Value strip ================= */
+.values {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: 2px;
+}
+.value {
+  padding: 32px 28px 34px;
+  border-right: 1px solid rgba(255,255,255,0.18);
+  display: flex; flex-direction: column; gap: 14px;
+  min-height: 220px;
+}
+.value:last-child { border-right: none; }
+.value .icon { height: 38px; width: auto; align-self: flex-start; opacity: 0.95; }
+.value .title { font-size: 13px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.value .copy { font-size: 14px; line-height: 1.55; color: rgba(255,255,255,0.75); }
+@media (max-width: 960px) {
+  .values { grid-template-columns: repeat(2, 1fr); }
+  .value:nth-child(2) { border-right: none; }
+  .value:nth-child(1), .value:nth-child(2) { border-bottom: 1px solid rgba(255,255,255,0.18); }
+}
+
+/* ================= Roadmap ================= */
+.roadmap .head { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: end; margin-bottom: 64px; }
+.roadmap .track { position: relative; padding-top: 48px; }
+.roadmap .track::before {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: rgba(255,255,255,0.14);
+}
+.roadmap .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; }
+.roadmap .step {
+  padding: 0 24px 0 0; position: relative;
+  border-right: 1px solid rgba(255,255,255,0.1);
+}
+.roadmap .step:last-child { border-right: none; padding-right: 0; }
+.roadmap .step::before {
+  content: ""; position: absolute; top: -54px; left: 0;
+  width: 9px; height: 9px; background: #fff; border-radius: 50%;
+}
+.roadmap .step.active::before {
+  background: var(--olm-accent-red);
+  box-shadow: 0 0 0 4px rgba(230,57,70,0.22);
+}
+.roadmap .step .phase {
+  font-family: var(--olm-font-mono); font-size: 11px; letter-spacing: 0.12em;
+  color: rgba(255,255,255,0.5); text-transform: uppercase;
+}
+.roadmap .step .title {
+  font-size: 17px; font-weight: 600; letter-spacing: -0.005em;
+  margin: 8px 0 10px;
+}
+.roadmap .step .copy { font-size: 13.5px; line-height: 1.5; color: rgba(255,255,255,0.72); }
+.roadmap .step .status {
+  margin-top: 14px; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.5);
+}
+.roadmap .step.active .status { color: var(--olm-accent-red); }
+@media (max-width: 900px) {
+  .roadmap .steps { grid-template-columns: 1fr; }
+  .roadmap .step { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.1); padding: 0 0 28px; margin-bottom: 28px; }
+  .roadmap .step::before { position: relative; top: 0; left: 0; display: block; margin-bottom: 14px; }
+}
+
+/* ================= Investor thesis ================= */
+.thesis .frame {
+  display: grid; grid-template-columns: 1.2fr 1fr; gap: 64px;
+  padding: 56px 0 0;
+  border-top: 1px solid rgba(255,255,255,0.14);
+}
+.thesis .frame .left p { font-size: 19px; line-height: 1.55; color: rgba(255,255,255,0.84); margin: 0 0 22px; text-wrap: pretty; }
+.thesis .frame .right {
+  padding: 28px; border: 1px solid rgba(255,255,255,0.14); border-radius: 2px;
+  background: rgba(255,255,255,0.02);
+  align-self: start;
+}
+.thesis .frame .right .k { font-family: var(--olm-font-mono); font-size: 10.5px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255,255,255,0.55); }
+.thesis .frame .right .v { margin-top: 6px; font-size: 15px; line-height: 1.55; color: rgba(255,255,255,0.88); }
+.thesis .frame .right hr { border: 0; border-top: 1px solid rgba(255,255,255,0.08); margin: 22px 0; }
+
+/* ================= Overlook (footer CTA on full-bleed ground imagery) ================= */
+.overlook {
+  position: relative;
+  /* Tightened: pulled the heading up closer to the Sardinia block so more of
+     the horizon shows and the page breathes. Still enough top padding to keep
+     the lockup clear of the last Sardinia row. */
+  min-height: 64vh;
+  padding: 48px 40px 120px;
+  overflow: hidden;
+  isolation: isolate;
+  /* Transparent — the main sky-bg's coastline shows through, so this section
+     is part of the single continuous altitude drop, not its own block. */
+  background: transparent;
+}
+/* Local legibility scrim. The coastline under the overlook can blow out
+   white copy, so we drop a soft, asymmetric wash behind the text column:
+   strong-ish on the left where the h1 lives, fading out to the right so
+   the horizon still reads. Kept inside .overlook (not on the body) so it
+   only affects this section. */
+.overlook::before {
+  content: "";
+  position: absolute; inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  /* Soft, full-width darken that fades gradually from top to bottom — no
+     radial hotspot, no hard corners, nothing that reads as a second gradient
+     layered on top of the photograph. Copy legibility comes from the
+     text-shadow on .overlook-h / .overlook-p. */
+  background: linear-gradient(to bottom,
+    rgba(4,10,20,0)    0%,
+    rgba(4,10,20,0.08) 35%,
+    rgba(4,10,20,0.18) 70%,
+    rgba(4,10,20,0.28) 100%);
+}
+.overlook-inner {
+  position: relative; z-index: 2;
+  max-width: 1200px; margin: 0 auto;
+  color: #fff;
+}
+.overlook-lockup {
+  /* Bigger mark but the heading stays put: the negative bottom margin
+     absorbs the full height bump (-40 = 24 previous - 64 growth) so the
+     headline below doesn't shift down. */
+  height: 160px; width: auto; margin-bottom: -40px; opacity: 0.95;
+  filter: drop-shadow(0 4px 16px rgba(0,0,0,0.5));
+}
+.overlook-h {
+  font-size: clamp(44px, 5.6vw, 96px);
+  line-height: 1.02; letter-spacing: -0.025em; font-weight: 600;
+  margin: 20px 0 28px; max-width: 14ch; text-wrap: balance;
+  color: #fff;
+  text-shadow: 0 2px 28px rgba(2,8,18,0.55), 0 1px 6px rgba(2,8,18,0.35);
+}
+.overlook-p {
+  color: rgba(255,255,255,0.92); font-size: 18px; max-width: 56ch; margin: 0 0 36px;
+  text-shadow: 0 1px 16px rgba(2,8,18,0.45);
+}
+
+.site-footer {
+  /* Solid dark wash — the coastal scene ends ABOVE the footer (see
+     .sky-bg::after which is offset by --footer-h). */
+  background: rgba(8, 18, 32, 0.88);
+  border-top: 1px solid rgba(255,255,255,0.14);
+  padding: 26px 40px 18px;
+}
+.site-footer .partners {
+  padding-bottom: 22px;
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+  margin-bottom: 22px;
+}
+.site-footer .partners-label {
+  display: block;
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.48);
+  margin-bottom: 14px;
+}
+.site-footer .partners-row {
+  display: flex; gap: 56px; flex-wrap: wrap; justify-content: center; align-items: center;
+}
+.site-footer .partner-slot {
+  flex: 0 1 360px;
+  min-width: 240px;
+  height: 180px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; background: transparent;
+  color: rgba(255,255,255,0.55);
+  font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+  text-decoration: none;
+  transition: opacity .22s ease, transform .22s cubic-bezier(.2,.9,.3,1.35);
+}
+a.partner-slot { cursor: pointer; }
+a.partner-slot:hover { transform: translateY(-2px); }
+a.partner-slot:hover img { opacity: 1; }
+.site-footer .partner-slot img {
+  max-height: 150px; max-width: 100%; object-fit: contain;
+  filter: brightness(0) invert(1); opacity: 0.9;
+}
+.site-footer .partner-slot img.nofilter {
+  /* Full-colour logos (e.g. DASS) keep their original artwork — we don't
+     flatten them to white silhouettes. */
+  filter: none; opacity: 1;
+  max-height: 150px;
+  border-radius: 2px;
+}
+/* For long horizontal wordmarks (e.g. TUM Venture Labs) the flex container
+   blows them up to 150px tall, which reads MUCH larger than the square DASS
+   mark next to them. Cap them to a smaller height so the three logos feel
+   balanced optically, not pixel-equal. */
+/* Per-slot size tiers — the three partner logos have wildly different
+   aspect ratios, so matching their max-height would make them look
+   unbalanced. Tier them by visual weight so they read as a harmonious
+   row rather than three different-sized marks. */
+.site-footer .partner-slot img.small {
+  /* Elara — rocket + stacked wordmark, ~2:1 aspect. Scales off height. */
+  max-height: 110px;
+}
+.site-footer .partner-slot img.medium {
+  max-height: 130px;
+}
+.site-footer .partner-slot img.wordmark {
+  /* TUM Venture Labs — long horizontal lockup, ~4:1 aspect. Its height
+     looks puny if we cap by height, and max-width:100% of a 320px flex
+     slot crushes it before height matters. Let it exceed slot width so
+     it reads at a size that feels balanced next to the square DASS mark. */
+  max-height: 70px;
+  max-width: 255px;
+  width: 100%;
+}
+.site-footer .top {
+  display: grid; grid-template-columns: 1fr 1fr 1fr 360px; gap: 72px;
+  padding-bottom: 22px; border-bottom: 1px solid rgba(255,255,255,0.18);
+  align-items: center;
+}
+.site-footer .footer-brand {
+  display: inline-flex; align-items: center; justify-self: center;
+  padding: 8px;
+  transform-origin: center;
+  transition: opacity 160ms var(--olm-ease),
+              transform 420ms cubic-bezier(.2, .9, .3, 1.4);
+  will-change: transform;
+}
+.site-footer .footer-brand:hover {
+  opacity: 0.95;
+  transform: scale(1.08) translateY(-3px);
+}
+.site-footer .footer-brand:active {
+  transform: scale(0.92);
+  transition-duration: 110ms;
+}
+.site-footer .footer-brand img {
+  height: 220px; width: auto; display: block; opacity: 1;
+  /* Optical correction: the asterisk/star sits to the upper-right of the
+     wordmark, biasing the visual centre rightward. Small left nudge so the
+     lockup reads as truly centred within its grid cell. */
+  transform: translateX(-12px);
+  transition: transform 420ms cubic-bezier(.2, .9, .3, 1.4),
+              filter 240ms var(--olm-ease);
+  filter: drop-shadow(0 4px 18px rgba(0,0,0,0.5));
+}
+.site-footer .footer-brand:hover img {
+  transform: translateX(-12px) scale(1.05);
+  filter: drop-shadow(0 10px 28px rgba(0,0,0,0.65));
+}
+.site-footer .footer-brand:active img {
+  transform: translateX(-12px) scale(0.96);
+  transition-duration: 110ms;
+}
+.site-footer .mark img { height: 48px; width: auto; margin-bottom: 22px; }
+.site-footer .mark p { font-size: 13px; line-height: 1.55; color: rgba(255,255,255,0.56); max-width: 34ch; }
+.site-footer h5 {
+  font-size: 11px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase;
+  color: rgba(255,255,255,0.5); margin: 0 0 16px;
+}
+.site-footer ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.site-footer a.link { font-size: 14px; color: rgba(255,255,255,0.84); }
+.site-footer .bottom {
+  padding-top: 18px; display: flex; justify-content: space-between; gap: 20px; align-items: center;
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: rgba(255,255,255,0.45);
+}
+.site-footer .bottom .legal { display: flex; gap: 24px; }
+.site-footer .bottom .linkedin img { height: 22px; opacity: 0.8; }
+.site-footer .bottom .linkedin:hover img { opacity: 1; }
+
+/* Footer social row — Instagram / YouTube / X / LinkedIn / Crunchbase icons.
+   Monochrome SVG so they inherit footer foreground. Subtle hover lift.
+
+   Layout intent: a fixed 3-column grid so the five icons always read as a
+   compact 3-up-2-down block, regardless of column width. The previous
+   flex/wrap layout collapsed to a single tall column whenever the parent
+   "Follow" track was narrow (e.g. on the wider desktop footer where the
+   four-column grid squeezes this track), which made the footer feel
+   lopsided. A grid keeps the block square, predictable, and uses the
+   horizontal space we have. */
+.site-footer .social-row {
+  list-style: none; padding: 0; margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 38px);
+  gap: 10px;
+  /* The 5th icon sits alone on the second row; leaving it left-aligned
+     (default) reads as intentional rather than accidental. */
+  justify-content: start;
+}
+.site-footer .social-row a {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px;
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 2px;
+  color: rgba(255,255,255,0.78);
+  transition: color 160ms, background 160ms, border-color 160ms;
+}
+.site-footer .social-row a:hover {
+  color: #fff;
+  background: rgba(255,255,255,0.06);
+  border-color: rgba(255,255,255,0.32);
+  opacity: 1;
+}
+
+@media (max-width: 960px) {
+  .site-footer .top { grid-template-columns: 1fr 1fr; }
+  .site-footer .footer-brand { grid-column: 1 / -1; justify-self: start; }
+  /* Reset the optical nudge on mobile — the logo is left-aligned, not centred. */
+  .site-footer .footer-brand img { height: 72px; transform: none; }
+  .site-footer .footer-brand:hover img { transform: scale(1.05); }
+  .site-footer .footer-brand:active img { transform: scale(0.96); }
+}
+
+/* ================= Small helpers ================= */
+.two-col {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 56px;
+  align-items: end; margin-bottom: 56px;
+}
+@media (max-width: 860px) {
+  .two-col { grid-template-columns: 1fr; gap: 20px; }
+  .hero { padding: 180px 24px 80px; }
+  .band { padding: 72px 24px; }
+  .site-header { padding: 16px 20px; }
+  .site-header nav { gap: 16px; }
+  .site-header nav a { display: none; }
+  /* Show the hamburger toggle and the drawer container at phone widths.
+     The drawer remains transform:translateX(100%) until .open is added by
+     the React state, so it stays off-screen until the user taps the icon. */
+  .site-header .nav-toggle { display: flex; }
+  .mobile-nav-drawer { display: flex; }
+  .services, .values { grid-template-columns: 1fr; }
+  .service, .value { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.14); }
+  .app-row { grid-template-columns: 1fr; gap: 16px; }
+  .app-row .guide, .app-row .asset { display: none; }
+  .site-footer .top { grid-template-columns: 1fr; gap: 32px; }
+  .site-footer .bottom { flex-direction: column; gap: 16px; align-items: flex-start; }
+  .roadmap .head { grid-template-columns: 1fr; }
+  .thesis .frame { grid-template-columns: 1fr; gap: 32px; }
+}
+
+/* ================= Tweaks panel ================= */
+.tweaks-toggle-sentinel { display: none; } /* reserved */
+
+/* ================= Partner contact dialog ================= */
+.partner-scrim {
+  position: fixed; inset: 0; z-index: 9000;
+  background: rgba(4, 10, 18, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 32px 20px;
+  animation: partner-scrim-in 220ms ease-out;
+}
+@keyframes partner-scrim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.partner-dialog {
+  position: relative;
+  width: 100%; max-width: 560px;
+  background: rgba(12, 20, 34, 0.96);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 2px;
+  /* Tightened padding so the lockup + form sit as a single compact column
+     instead of a tall stack with dead air between each region. */
+  padding: 24px 34px 28px;
+  color: #fff;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.55);
+  animation: partner-dialog-in 320ms cubic-bezier(.2,.8,.2,1);
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+}
+@keyframes partner-dialog-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.partner-close {
+  position: absolute; top: 14px; right: 14px;
+  width: 32px; height: 32px; border-radius: 2px;
+  background: transparent; border: 1px solid rgba(255,255,255,0.18);
+  color: rgba(255,255,255,0.72); font-size: 18px; line-height: 1;
+  cursor: pointer; transition: all 160ms;
+}
+.partner-close:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.partner-lockup {
+  /* Centered, prominent hero for the dialog — the lockup owns the top of the
+     modal instead of reading as a small tag in the corner. */
+  display: flex;
+  justify-content: center;
+  /* Bigger mark but the heading stays put: the margin absorbs the full
+     height bump (-38 = 14 was - 52 growth) so the copy below doesn't shift
+     down. The logo tucks up closer to the heading as a real lockup. */
+  margin: 0 0 -26px;
+  outline: none;
+  transition: opacity 160ms;
+}
+.partner-lockup:hover { opacity: 0.85; }
+.partner-lockup img {
+  height: 148px; width: auto; display: block;
+  filter: drop-shadow(0 6px 18px rgba(0,0,0,0.4));
+}
+@media (max-width: 520px) {
+  .partner-lockup { margin: 0 0 -18px; }
+  .partner-lockup img { height: 120px; }
+}
+.partner-confirm { animation: partner-scrim-in 220ms ease-out; }
+.partner-confirm strong { color: rgba(255,255,255,0.92); font-weight: 500; }
+.partner-confirm .inline-link { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.partner-confirm .inline-link:hover { opacity: 0.8; }
+.partner-label {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  margin-bottom: 12px;
+}
+.partner-h {
+  font-size: 24px; line-height: 1.2; letter-spacing: -0.015em;
+  font-weight: 500;
+  /* Tighter gap to the sub-copy — the heading and body should read as one
+     compact pitch above the form, not two stacked paragraphs. */
+  margin: 0 0 10px;
+  color: #fff;
+}
+.partner-sub {
+  font-size: 13.5px; line-height: 1.5;
+  color: rgba(255,255,255,0.62);
+  margin: 0 0 18px;
+}
+.partner-form { display: flex; flex-direction: column; gap: 11px; }
+.partner-field { display: flex; flex-direction: column; gap: 6px; }
+
+/* Two-column row used inside the partner form for short-paired fields
+   (name + email, organisation + role). Stacks on narrow screens. */
+.partner-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px;
+}
+@media (max-width: 540px) {
+  .partner-row { grid-template-columns: 1fr; }
+}
+
+/* Fieldset / chip-radio pattern used for qualification questions (org type,
+   engagement, timeline, stage). Chips read as quick-tap buttons rather than
+   form controls, so the form feels like a 2-minute decision tree instead
+   of a wall of inputs. The native radio is visually-hidden but still
+   keyboard-focusable; the visible chip carries the focus ring. */
+.partner-fieldset {
+  border: 0;
+  padding: 6px 0 2px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.partner-fieldset legend {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  padding: 0;
+}
+.partner-fieldset legend .opt {
+  letter-spacing: 0.08em;
+  opacity: 0.7;
+  text-transform: none;
+}
+.partner-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.partner-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 12px;
+  font-size: 13px;
+  line-height: 1.2;
+  color: rgba(255,255,255,0.78);
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.16);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 180ms var(--olm-ease, ease),
+              border-color 180ms var(--olm-ease, ease),
+              color 180ms var(--olm-ease, ease),
+              transform 220ms cubic-bezier(.2,.9,.3,1.35);
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.partner-chip input {
+  /* Visually hidden but focusable — keyboard users still get a focus ring
+     on the visible chip via :focus-within. */
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.partner-chip:hover {
+  border-color: rgba(255,255,255,0.36);
+  color: rgba(255,255,255,0.95);
+}
+.partner-chip.on {
+  background: rgba(255,255,255,0.92);
+  border-color: rgba(255,255,255,0.92);
+  color: #0b1220;
+}
+.partner-chip:focus-within {
+  outline: 1px solid rgba(255,255,255,0.55);
+  outline-offset: 2px;
+}
+.partner-chip:active { transform: scale(0.97); }
+
+/* Soft helper line under the required free-text field. Reads as guidance,
+   not validation chrome — switches to a simple count once the user crosses
+   the 20-char floor. */
+.partner-counter {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.10em;
+  color: rgba(255,255,255,0.42);
+  margin-top: 4px;
+}
+.partner-field label {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+}
+.partner-field label .opt { letter-spacing: 0.08em; opacity: 0.7; text-transform: none; }
+.partner-field input,
+.partner-field textarea {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.16);
+  border-radius: 2px;
+  color: #fff;
+  font: inherit; font-size: 14px;
+  padding: 10px 12px;
+  outline: none;
+  transition: border-color 140ms, background 140ms;
+  resize: none;
+}
+.partner-field input:focus,
+.partner-field textarea:focus {
+  border-color: rgba(255,255,255,0.46);
+  background: rgba(255,255,255,0.07);
+}
+.partner-field textarea { min-height: 48px; }
+/* Honeypot — off-screen but still focusable by bots that ignore tabindex. */
+.partner-hp {
+  position: absolute; left: -9999px; top: -9999px;
+  width: 1px; height: 1px; opacity: 0; pointer-events: none;
+}
+.partner-error {
+  font-size: 12px; letter-spacing: 0.04em;
+  color: #ffb2a8;
+  border-left: 2px solid #ff6a52;
+  padding: 6px 10px;
+  background: rgba(255, 90, 70, 0.06);
+}
+.partner-actions {
+  display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap;
+}
+.partner-note {
+  font-size: 11px; letter-spacing: 0.02em;
+  color: rgba(255,255,255,0.42);
+  margin: 14px 0 0;
+}
+
+/* ================= Subpage shell (about/services/etc.) ================= */
+main.subpage { padding-top: 120px; }
+
+/* ─── Subpage legibility: the bottom coastline of sky-bg can blow out white
+   text at the foot of every page. On subpages we:
+     (a) dim the coastline slice so it reads as atmosphere, not as content;
+     (b) add a full-height dark scrim from ~60% downward to guarantee contrast
+         on any length of page content;
+     (c) add a defensive text-shadow on subpage headings and paragraph text.
+   This preserves the seamless descent feel — you still see horizon & coast —
+   while keeping every line of copy readable across the whole scroll. */
+.subpage-body .sky-bg::after { opacity: 0.42; }
+.subpage-body::before {
+  content: "";
+  position: fixed; inset: 0;
+  background: linear-gradient(to bottom,
+    rgba(0,0,0,0) 0%,
+    rgba(0,0,0,0) 45%,
+    rgba(4,10,20,0.55) 75%,
+    rgba(4,10,20,0.80) 100%);
+  pointer-events: none;
+  z-index: 2; /* above sky-bg + noise (0,1,2) but below content (3) */
+}
+.subpage-body .h2,
+.subpage-body .subpage-h1,
+.subpage-body .addr-h,
+.subpage-body .tl-h,
+.subpage-body .app-row-h,
+.subpage-body .news-h,
+.subpage-body .tcard-h {
+  text-shadow: 0 1px 20px rgba(2,8,18,0.55);
+}
+.subpage-body .lead,
+.subpage-body .body,
+.subpage-body .subpage-lead,
+.subpage-body .tl-p,
+.subpage-body .app-row-p,
+.subpage-body .news-p,
+.subpage-body .tcard-p,
+.subpage-body .addr,
+.subpage-body .kv-list .v {
+  text-shadow: 0 1px 12px rgba(2,8,18,0.35);
+}
+
+.subpage-head { padding: 150px 40px 48px; position: relative; }
+.sub-eyebrow {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  margin-bottom: 18px;
+}
+
+/* Per user request: keep only the top PageHead eyebrow (page indicator).
+   Every secondary in-section mono-label comes out so the page scans cleanly
+   — just like the homepage. */
+/* Sub-eyebrow mono tags were removed site-wide. Hide any stragglers so no
+   page needs a one-off tweak; the eyebrow prop on PageHead is ignored too. */
+.sub-eyebrow { display: none !important; }
+.subpage-h1 {
+  font-size: clamp(48px, 7vw, 88px);
+  line-height: 1.03; letter-spacing: -0.025em;
+  font-weight: 500;
+  color: #fff; margin: 0 0 24px;
+  max-width: 20ch;
+}
+.subpage-lead {
+  font-size: 18px; line-height: 1.55;
+  color: rgba(255,255,255,0.72);
+  max-width: 56ch;
+  margin: 0;
+}
+.subpage .band { padding: 64px 40px; }
+/* Tight join: the first band immediately after the page head shouldn't
+   restate the head's bottom padding — close the gap so a right-aligned
+   block (e.g. About's "A small core team") reads as a near-sibling of
+   the page title rather than a separate stanza. */
+.subpage-head + .band { padding-top: 16px; }
+.subpage-grid-2 {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 64px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .subpage-grid-2 { grid-template-columns: 1fr; gap: 28px; }
+  main.subpage { padding-top: 100px; }
+  .subpage-head { padding: 88px 24px 32px; }
+  .subpage .band { padding: 48px 24px; }
+}
+.pill {
+  display: inline-block;
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.72);
+  padding: 5px 12px;
+  border: 1px solid rgba(255,255,255,0.22);
+  border-radius: 100px;
+  margin-right: 8px; margin-bottom: 8px;
+}
+.rule-top { border-top: 1px solid rgba(255,255,255,0.14); padding-top: 24px; }
+.kv-list { display: grid; grid-template-columns: 1fr; gap: 0; }
+.kv-list > div {
+  display: grid; grid-template-columns: 180px 1fr;
+  padding: 16px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+  align-items: baseline;
+}
+.kv-list .k {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+}
+.kv-list .v { font-size: 16px; color: rgba(255,255,255,0.92); letter-spacing: -0.005em; }
+@media (max-width: 700px) {
+  .kv-list > div { grid-template-columns: 1fr; gap: 6px; }
+}
+
+/* Cards used across subpages */
+.card-grid { display: grid; gap: 20px; }
+.card-grid.col-2 { grid-template-columns: 1fr 1fr; }
+.card-grid.col-3 { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 860px) {
+  .card-grid.col-2, .card-grid.col-3 { grid-template-columns: 1fr; }
+}
+
+/* ================= Legal pages =================
+   Long-form text pages (privacy / cookies / imprint). Optimised for
+   reading rather than display — narrower measure, tighter heading
+   hierarchy, modest scale. Sits inside the existing subpage chrome. */
+.legal-page .legal-toc {
+  display: flex; flex-wrap: wrap; gap: 8px 14px;
+  padding: 18px 22px;
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 14px;
+  background: rgba(255,255,255,0.03);
+  margin: 8px 0 28px;
+}
+.legal-page .legal-toc .toc-label {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  align-self: center;
+}
+.legal-page .legal-toc a {
+  color: rgba(255,255,255,0.82);
+  text-decoration: none;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(255,255,255,0.18);
+  padding-bottom: 1px;
+}
+.legal-page .legal-toc a:hover { color: #fff; border-color: rgba(255,255,255,0.6); }
+.legal-prose { max-width: 70ch; }
+.legal-prose h2.h2 { font-size: clamp(28px, 3vw, 40px); margin: 56px 0 14px; scroll-margin-top: 120px; }
+.legal-prose h2.h2:first-child { margin-top: 0; }
+.legal-prose h3 {
+  font-size: 18px; margin: 28px 0 10px;
+  color: rgba(255,255,255,0.95); letter-spacing: -0.01em;
+}
+.legal-prose p, .legal-prose li {
+  font-size: 15.5px; line-height: 1.7; color: rgba(255,255,255,0.78);
+  text-wrap: pretty;
+}
+.legal-prose p { margin: 0 0 14px; }
+.legal-prose ul, .legal-prose ol { margin: 6px 0 18px 22px; padding: 0; }
+.legal-prose li { margin: 0 0 8px; }
+.legal-prose strong { color: rgba(255,255,255,0.95); font-weight: 500; }
+.legal-prose a {
+  color: rgba(255,255,255,0.92);
+  border-bottom: 1px solid rgba(255,255,255,0.3);
+  text-decoration: none;
+}
+.legal-prose a:hover { border-color: rgba(255,255,255,0.7); }
+.legal-prose .updated {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.5);
+  margin: 0 0 28px;
+}
+.legal-prose hr {
+  border: 0; border-top: 1px solid rgba(255,255,255,0.10);
+  margin: 40px 0;
+}
+.legal-prose .callout {
+  border-left: 1px solid rgba(255,255,255,0.25);
+  padding: 4px 0 4px 18px;
+  margin: 18px 0 22px;
+  color: rgba(255,255,255,0.7);
+  font-size: 14.5px;
+}
+.tcard {
+  padding: 28px 26px 26px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.02);
+  border-radius: 2px;
+  display: flex; flex-direction: column; gap: 14px;
+  transition: border-color 180ms, background 180ms, transform 220ms;
+}
+.tcard:hover { border-color: rgba(255,255,255,0.32); background: rgba(255,255,255,0.04); transform: translateY(-2px); }
+/* Counter tags (01 / 04 etc.) removed site-wide — kept the rule as a tombstone
+   so any still-rendered .tcard-num stays invisible without a one-off fix. */
+.tcard .tcard-num { display: none !important; }
+.service .num { display: none !important; }
+.tcard .tcard-h {
+  font-size: 20px; letter-spacing: -0.015em; font-weight: 500; color: #fff;
+  margin: 0;
+}
+.tcard .tcard-p {
+  font-size: 14px; line-height: 1.55; color: rgba(255,255,255,0.68);
+  margin: 0;
+}
+.tcard .tcard-tags { display: flex; flex-wrap: wrap; margin-top: 6px; }
+
+/* ================= Org tree (About page) =================
+   Minimalist, expandable organigram. One founder node sits centred above a
+   row of direct reports, with a simple SVG connector tracing the tree. Each
+   node is a tight card — avatar circle + role/name + a chevron. Clicking
+   expands a detail row below the whole tree (single-open, so the page stays
+   calm). Designed to survive with 3–6 reports before needing reflow. */
+.orgtree {
+  --on-bw: 1px;
+  --on-border: rgba(255,255,255,0.18);
+  --on-border-h: rgba(255,255,255,0.42);
+  --on-bg: rgba(255,255,255,0.025);
+  --on-bg-h: rgba(255,255,255,0.055);
+  max-width: 960px; margin: 0 auto;
+}
+.orgtree-top { display: flex; justify-content: center; }
+.orgtree-top .orgnode { width: 320px; }
+.orgtree-connectors {
+  display: block;
+  width: 66%; max-width: 620px;
+  height: 40px;
+  margin: 0 auto;
+  stroke: rgba(255,255,255,0.22);
+  stroke-width: 0.4;                 /* viewBox is 100 units wide */
+  fill: none;
+  vector-effect: non-scaling-stroke; /* crisp hairlines regardless of scale */
+}
+.orgtree-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+@media (max-width: 860px) {
+  .orgtree-row { grid-template-columns: 1fr; }
+  .orgtree-connectors { display: none; }
+  .orgtree-top { margin-bottom: 16px; }
+}
+.orgnode {
+  /* Reset button */
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  /* Uniform shape across every tile so the row reads as a clean grid and
+     each tile leans on the cursor identically — the previous behaviour had
+     widths driven by content (280 vs 307) which made adjacent tiles
+     appear to "react" when only one was actually drifting. */
+  width: 100%;
+  min-height: 92px;
+  border: var(--on-bw) solid var(--on-border);
+  background: var(--on-bg);
+  border-radius: 2px;
+  transition: border-color 180ms var(--olm-ease), background 180ms var(--olm-ease), transform 220ms var(--olm-ease);
+}
+/* Stop inner text atoms from running their own letter-lean inside a tile
+   that is already drifting as a unit. Two transforms layered on a tiny
+   tile read as jitter; one whole-tile drift reads as a clean, deliberate
+   lean. data-no-gravity opts the descendants out of the cursor engine
+   entirely (drift, letter, rotate). */
+.orgnode:hover,
+.orgnode:focus-visible { border-color: var(--on-border-h); background: var(--on-bg-h); }
+.orgnode.is-open { border-color: rgba(255,255,255,0.72); background: rgba(255,255,255,0.08); }
+.orgnode .on-avatar {
+  width: 40px; height: 40px;
+  border-radius: 100px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.14);
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+  color: rgba(255,255,255,0.55);
+  font-size: 18px;
+}
+.orgnode .on-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.orgnode .on-text {
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+}
+.orgnode .on-role {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 9.5px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.58);
+}
+.orgnode .on-name {
+  font-size: 14.5px; letter-spacing: -0.005em; color: rgba(255,255,255,0.94);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.orgnode .on-chev {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 18px; line-height: 1; color: rgba(255,255,255,0.55);
+  width: 22px; text-align: center;
+  transition: color 180ms;
+}
+.orgnode:hover .on-chev,
+.orgnode.is-open .on-chev { color: rgba(255,255,255,0.92); }
+
+.orgtree-detail {
+  margin-top: 24px;
+  padding: 24px 28px;
+  border-left: 1px solid rgba(255,255,255,0.32);
+  background: rgba(255,255,255,0.02);
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 32px 36px;
+  align-items: start;
+  animation: olm-fade-up 320ms var(--olm-ease);
+}
+@media (max-width: 760px) {
+  .orgtree-detail { grid-template-columns: 1fr; gap: 14px; padding: 18px 20px; }
+}
+.orgtree-detail .od-role {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  margin-bottom: 4px;
+}
+.orgtree-detail .od-name {
+  font-size: 20px; letter-spacing: -0.015em; color: #fff; font-weight: 500;
+}
+.orgtree-detail .od-bio {
+  font-size: 14.5px; line-height: 1.6; color: rgba(255,255,255,0.78); margin: 0;
+}
+.orgtree-detail .od-actions { grid-column: 1 / -1; margin-top: 4px; }
+.orgtree-detail .od-link {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.82); text-decoration: none;
+  border-bottom: 1px solid rgba(255,255,255,0.32);
+  padding-bottom: 4px;
+  transition: color 180ms, border-color 180ms;
+}
+.orgtree-detail .od-link:hover { color: #fff; border-color: #fff; }
+
+/* ─── Member detail card ───
+   Replaces the simple two-column placeholder. Used for every org-tree
+   member: a header row with photo + identity, an optional body with bio
+   narrative + career timeline + education + credentials, and a footer
+   with the LinkedIn link. Same template across all members — adding new
+   people is a data edit, not a layout edit. */
+.orgtree-detail.member-card {
+  margin-top: 28px;
+  padding: 32px 36px 28px;
+  display: block; /* override the legacy 2-col grid */
+  border: 1px solid rgba(255,255,255,0.16);
+  border-left: 1px solid rgba(255,255,255,0.42);
+  background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.015));
+  border-radius: 2px;
+  animation: olm-fade-up 320ms var(--olm-ease);
+}
+@media (max-width: 760px) {
+  .orgtree-detail.member-card { padding: 22px 20px 20px; }
+}
+
+/* Header row: photo + identity. Tightened so the photo carries the visual
+   weight — portrait runs taller, frame is sharper, and the identity column
+   sits flush against it without dead air. As real headshots replace the
+   working images, this is the frame they live in. */
+.member-card .mc-head {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 32px;
+  align-items: start;
+}
+.member-card .mc-photo {
+  width: 220px; height: 300px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.28);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 18px 40px -22px rgba(0,0,0,0.55);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.member-card .mc-photo img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  /* Default face-focus: portraits frame full pose, faces sit upper third. */
+  object-position: 50% 22%;
+  filter: saturate(0.92) contrast(1.02);
+}
+@media (max-width: 760px) {
+  .member-card .mc-head { grid-template-columns: 150px 1fr; gap: 22px; }
+  .member-card .mc-photo { width: 150px; height: 200px; }
+}
+.member-card .mc-initials {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 22px; letter-spacing: 0.05em;
+  color: rgba(255,255,255,0.6);
+}
+.member-card .mc-id { min-width: 0; padding-top: 0; }
+.member-card .mc-role {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.62);
+  margin-bottom: 8px;
+}
+.member-card .mc-name {
+  margin: 0;
+  font-size: 30px; line-height: 1.05; letter-spacing: -0.02em;
+  color: #fff; font-weight: 500;
+}
+.member-card .mc-title {
+  margin-top: 6px;
+  font-size: 14.5px; color: rgba(255,255,255,0.78);
+  font-style: italic;
+}
+.member-card .mc-tagline {
+  margin: 14px 0 0;
+  font-size: 15px; line-height: 1.5;
+  color: rgba(255,255,255,0.88);
+  max-width: 56ch;
+}
+.member-card .mc-loc {
+  margin-top: 14px;
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.5);
+}
+
+/* Body: bio narrative + side rail with timeline / education / creds.
+   Hidden entirely on placeholder seats (no full bio yet) — the head +
+   footer alone read as a clean "seat reserved" card. */
+.member-card .mc-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.85fr);
+  gap: 40px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+/* When there's no side rail (no education AND no credentials), the bio
+   takes the full width instead of leaving a phantom column. */
+.member-card .mc-body:not(:has(.mc-side)) {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 860px) {
+  .member-card .mc-body { grid-template-columns: 1fr; gap: 24px; }
+}
+.member-card .mc-bio p {
+  margin: 0 0 14px;
+  font-size: 14.5px; line-height: 1.65;
+  color: rgba(255,255,255,0.78);
+}
+.member-card .mc-bio p:last-child { margin-bottom: 0; }
+
+.member-card .mc-side { display: flex; flex-direction: column; gap: 14px; }
+.member-card .mc-side-h {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 9.5px; letter-spacing: 0.24em; text-transform: uppercase;
+  color: rgba(255,255,255,0.5);
+  margin-top: 6px;
+}
+.member-card .mc-side-h:first-child { margin-top: 0; }
+
+/* Horizontal career timeline — runs full-width across the bottom of the
+/* ---- Career timeline (horizontal) ----
+   The horizontal career track runs full-width across the bottom of the
+   member card, taking the empty space below the photo+text upper grid.
+   Geometry note: the rail is a 1px hairline. Dots are 9×9 circles
+   positioned at the column's left edge, centred precisely on the rail
+   so the line passes through the middle of each dot — never above or
+   below. The cursor effect (handled in MemberCard JS) is purely a soft
+   text-brightening on the nearest node; no transforms touch the rail or
+   the dots, so the line cannot break visually. */
+.member-card .mc-tl-h-wrap {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255,255,255,0.10);
+}
+.member-card .mc-tl-h-head { margin-bottom: 18px; }
+.member-card .mc-tl-h {
+  position: relative;
+  padding: 22px 4px 6px;
+}
+/* Rail: 1px hairline at exactly y = 22px (= the timeline's top padding).
+   This y is the canonical "rail centre" — every dot's vertical centre
+   must match it. */
+.member-card .mc-tl-h-rail {
+  position: absolute;
+  left: 0; right: 0;
+  top: 22px;
+  height: 1px;
+  pointer-events: none;
+}
+.member-card .mc-tl-h-rail-svg {
+  width: 100%; height: 100%;
+  display: block;
+  overflow: visible;
+}
+.member-card .mc-tl-h-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  /* Even-spaced columns sized by node count. */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.member-card .mc-tl-h-node {
+  position: relative;
+  /* Reserve room for the dot above the card text. The dot's centre
+     sits at y = 22px (matching the rail) and the card text starts at
+     y = 30px, leaving an 8px breathing gap below the rail. */
+  padding-top: 30px;
+  display: flex; flex-direction: column; align-items: flex-start;
+}
+/* Dot: 9×9 circle whose centre is locked to the rail centre.
+   The node's outer top sits at the OL's top edge — which is the
+   timeline root's padding-top (22px) downward. The rail centre is at
+   y = 22.5px from the timeline root. To centre a 9px dot on that
+   line, its top edge must be at y = 18px from the root — i.e. 4px
+   ABOVE the node's outer top. Hence top: -4px. */
+.member-card .mc-tl-h-dot {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 9px; height: 9px;
+  border-radius: 100px;
+  background: rgba(255,255,255,0.55);
+  /* No transition / no will-change — these dots are static. */
+}
+.member-card .mc-tl-h-node.is-current .mc-tl-h-dot {
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.14);
+}
+
+/* Soft cursor proximity effect — text brightening only.
+   The MemberCard component sets each .mc-tl-h-card's `opacity` directly
+   via inline style, based on cursor distance. CSS calc(var()) on opacity
+   wasn't reliably re-evaluating in the test browser, so we sidestep it
+   and write the final number to the element. The dots and the rail are
+   NEVER touched — they remain perfectly aligned. */
+.member-card .mc-tl-h-card {
+  font-size: 12.5px;
+  line-height: 1.45;
+  opacity: 0.78;
+  transition: opacity 220ms ease;
+}
+.member-card .mc-tl-h-year {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: rgba(255,255,255,0.85);
+  margin-bottom: 6px;
+  white-space: nowrap;
+}
+.member-card .mc-tl-h-title {
+  font-size: 13.5px;
+  letter-spacing: -0.005em;
+  color: #fff;
+  margin-bottom: 2px;
+}
+.member-card .mc-tl-h-org {
+  font-size: 12px;
+  color: rgba(255,255,255,0.72);
+}
+.member-card .mc-tl-h-place { color: rgba(255,255,255,0.45); }
+
+@media (max-width: 720px) {
+  /* On narrow screens the horizontal track stacks back to vertical pills.
+     We stop trying to balance columns and let each node sit on its own
+     row, dot left of the card. */
+  .member-card .mc-tl-h-list {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    gap: 14px;
+  }
+  .member-card .mc-tl-h-node {
+    padding-top: 0;
+    padding-left: 18px;
+  }
+  .member-card .mc-tl-h-rail { display: none; }
+  .member-card .mc-tl-h-dot { top: 4px; left: 0; }
+}
+
+.member-card .mc-timeline { list-style: none; margin: 0; padding: 0; }
+.member-card .mc-tl-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 14px;
+  padding: 10px 0 12px 14px;
+  border-left: 1px solid rgba(255,255,255,0.12);
+}
+.member-card .mc-tl-row::before {
+  content: ""; position: absolute;
+  left: -3px; top: 18px;
+  width: 5px; height: 5px;
+  border-radius: 100px;
+  background: rgba(255,255,255,0.55);
+}
+.member-card .mc-tl-row:first-child::before {
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.12);
+}
+.member-card .mc-tl-year {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.14em;
+  color: rgba(255,255,255,0.65);
+  padding-top: 2px;
+  white-space: nowrap;
+}
+.member-card .mc-tl-title {
+  font-size: 13.5px; color: rgba(255,255,255,0.94);
+  letter-spacing: -0.005em;
+  margin-bottom: 2px;
+}
+.member-card .mc-tl-org {
+  font-size: 12px; color: rgba(255,255,255,0.62);
+  line-height: 1.45;
+}
+.member-card .mc-tl-place { color: rgba(255,255,255,0.45); }
+
+.member-card .mc-edu { list-style: none; margin: 0; padding: 0; }
+.member-card .mc-edu-row {
+  padding: 8px 0 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.member-card .mc-edu-row:last-child { border-bottom: none; padding-bottom: 0; }
+.member-card .mc-edu-school {
+  font-size: 13px; color: rgba(255,255,255,0.92);
+  letter-spacing: -0.005em;
+}
+.member-card .mc-edu-degree {
+  font-size: 12px; color: rgba(255,255,255,0.62);
+  line-height: 1.45;
+  margin-top: 2px;
+}
+.member-card .mc-edu-years {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 9.5px; letter-spacing: 0.16em;
+  color: rgba(255,255,255,0.45);
+  margin-top: 3px;
+}
+
+.member-card .mc-creds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.member-card .mc-cred {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.78);
+  border: 1px solid rgba(255,255,255,0.22);
+  padding: 5px 9px;
+  border-radius: 2px;
+}
+
+.member-card .mc-foot {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  display: flex; justify-content: flex-end; align-items: center;
+}
+.member-card.member-card--full .mc-foot { margin-top: 22px; }
+.member-card .mc-linkedin {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+  color: rgba(255,255,255,0.78);
+  text-decoration: none;
+  border: 1px solid rgba(255,255,255,0.22);
+  padding: 8px 14px;
+  border-radius: 2px;
+  transition: color 180ms, border-color 180ms, background 180ms;
+}
+.member-card .mc-linkedin:hover {
+  color: #fff; border-color: #fff;
+  background: rgba(255,255,255,0.06);
+}
+.member-card .mc-linkedin svg { opacity: 0.78; }
+.member-card .mc-linkedin:hover svg { opacity: 1; }
+.member-card .mc-linkedin--off {
+  color: rgba(255,255,255,0.4);
+  border-color: rgba(255,255,255,0.12);
+  cursor: default;
+}
+
+/* OrgNode tweak: the founder card now shows title (large) + name (smaller)
+   when both are present, so the placeholder-style "Founder & CEO" headline
+   reads first and the actual person's name sits below. */
+.orgnode .on-sub {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+@keyframes olm-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ================= Roadmap — DEMO-phase horizontal timeline =================
+   A single 2025 → 2029 rail with three anchored milestone "nodes", each
+   sitting on the line. Nodes carry metadata both ABOVE (year + title + sub)
+   and BELOW (partner + role) the dot, which creates the over/under rhythm
+   the internal slide uses. Clicking a node swaps a detail panel below. On
+   narrow screens the rail collapses to a vertical stack so every node gets
+   its own full-width row.
+
+   Layout uses absolute positioning along a percentage axis (0% = 2025,
+   100% = 2029); positions are declared on the node itself so adding a
+   future milestone is just a number. */
+
+/* ─── Roadmap custom head ─────────────────────────────────────────────
+   Two-column head: title + lead on the left, OLM mark + role pinned
+   top-right (echoes the source slide). Tighter than the default
+   subpage-head padding so the timeline sits closer to the intro. */
+/* Extra headroom so the moon / sky background has room to breathe above
+   the intro — the OLM mark and title shouldn't crowd the top of the frame. */
+.rm-head { padding-top: 180px; padding-bottom: 28px; }
+.rm-head-grid {
+  /* Single column — the OLM mark/role block was removed; keeping the class
+     so existing head markup still lays out with sensible max-widths below. */
+  display: block;
+}
+.rm-head-text .subpage-h1 { max-width: 16ch; }
+.rm-head-text .subpage-lead { max-width: 58ch; margin-top: 20px; }
+.rm-head-mark {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 18px;
+  text-align: right;
+  padding-top: 8px;
+}
+.rm-head-logo {
+  height: 56px; width: auto; object-fit: contain;
+  opacity: 0.95;
+}
+.rm-head-role {
+  display: flex; flex-direction: column; gap: 4px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255,255,255,0.14);
+  width: 100%;
+}
+.rm-head-role-k {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+}
+.rm-head-role-v {
+  font-size: 14px; letter-spacing: -0.005em; color: rgba(255,255,255,0.92);
+  line-height: 1.35;
+}
+.rm-head-role-v2 {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 11px; letter-spacing: 0.18em; color: rgba(255,255,255,0.55);
+}
+/* Pull the timeline band up tight against the head — the head already
+   carries the OLM-role stripe so we don't need another 80px of air. */
+.subpage-body .rm-band { padding-top: 24px; }
+
+@media (max-width: 820px) {
+  .rm-head-grid { grid-template-columns: 1fr; gap: 28px; }
+  .rm-head-mark { align-items: flex-start; text-align: left; }
+  .rm-head-role { align-items: flex-start; }
+}
+
+.rm-role {
+  display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+  margin-bottom: 56px;
+}
+.rm-role-label {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+}
+.rm-role-value {
+  font-size: 15px; letter-spacing: -0.005em; color: rgba(255,255,255,0.92);
+}
+
+/* ─────────────────────────────────────────────────────────────────
+   Roadmap timeline — interactive horizontal rail
+   ─────────────────────────────────────────────────────────────────
+   Geometry rule: the rail sits at the vertical centre of the timeline
+   canvas. Every milestone is a button positioned absolutely with
+   `left: <pct>%` and `transform: translate(-50%, -50%)` so its centre
+   (the dot) lands exactly on that percentage of the rail. Labels
+   inside use `position: absolute; left: 50%; transform: translateX(-50%)`
+   so they centre on the dot regardless of label width. No fixed widths
+   on labels — they size to content, which fixes the off-centre drift
+   the previous build had at narrow viewports. */
+.rm-timeline {
+  position: relative;
+  height: 280px;
+  margin: 0 0 56px;
+  padding: 0 32px;            /* breathing room so end-nodes never clip */
+}
+.rm-rail {
+  position: absolute;
+  left: 32px; right: 32px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.rm-rail-line {
+  position: relative;
+  height: 1px;
+  background: linear-gradient(to right,
+    rgba(255,255,255,0.10) 0%,
+    rgba(255,255,255,0.28) 8%,
+    rgba(255,255,255,0.28) 92%,
+    rgba(255,255,255,0.10) 100%);
+}
+.rm-rail-fill {
+  /* The "lit" segment of the rail — animates from 0% to the active
+     (or hovered) milestone position. This is the single biggest
+     interactive cue: the rail itself reflects state. */
+  position: absolute;
+  left: 0; top: -1px;
+  height: 3px;
+  background: linear-gradient(to right,
+    rgba(255,255,255,0.0) 0%,
+    rgba(255,255,255,0.55) 18%,
+    rgba(255,255,255,0.85) 100%);
+  filter: blur(0.3px);
+  transition: width 520ms cubic-bezier(.2, .9, .25, 1);
+  will-change: width;
+  pointer-events: none;
+}
+.rm-rail-head {
+  /* Soft glow that travels with the head of the fill. */
+  position: absolute;
+  top: 50%; transform: translate(-50%, -50%);
+  width: 28px; height: 28px;
+  border-radius: 100px;
+  background: radial-gradient(circle,
+    rgba(255,255,255,0.32) 0%,
+    rgba(255,255,255,0.10) 40%,
+    rgba(255,255,255,0) 70%);
+  transition: left 520ms cubic-bezier(.2, .9, .25, 1);
+  pointer-events: none;
+  filter: blur(2px);
+}
+.rm-rail-cap {
+  position: absolute;
+  top: -3px; width: 1px; height: 7px;
+  background: rgba(255,255,255,0.55);
+}
+.rm-rail-cap-start { left: 0; }
+.rm-rail-cap-end   { right: 0; }
+.rm-rail-tick {
+  position: absolute; top: -2px;
+  width: 1px; height: 5px;
+  background: rgba(255,255,255,0.16);
+  transform: translateX(-50%);
+}
+
+.rm-nodes { position: absolute; inset: 0 32px; }
+.rm-node {
+  /* Button reset — the entire node, including its label, is the
+     clickable affordance. */
+  all: unset;
+  cursor: pointer;
+  position: absolute;
+  top: 50%;
+  /* Horizontal centring on the rail position is done via translateX
+     only, so the button's vertical centre stays at 50%. */
+  transform: translateX(-50%);
+  display: block;
+  height: 0;                  /* zero-height anchor; children float
+                                 above/below via absolute positioning */
+  color: #fff;
+  outline-offset: 6px;
+}
+.rm-node:focus-visible { outline: 1px solid rgba(255,255,255,0.55); border-radius: 100px; }
+
+/* — Dot — */
+.rm-node-dot {
+  position: absolute;
+  left: 50%; top: 0;
+  transform: translate(-50%, -50%);
+  width: 38px; height: 38px;
+  border-radius: 100px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 16, 26, 0.96);
+  border: 1px solid rgba(255,255,255,0.42);
+  box-shadow: 0 0 0 0 rgba(255,255,255,0);
+  transition:
+    border-color 240ms var(--olm-ease),
+    background   240ms var(--olm-ease),
+    box-shadow   320ms var(--olm-ease),
+    transform    320ms cubic-bezier(.2, .9, .3, 1.4);
+  z-index: 2;
+}
+.rm-node.is-passed .rm-node-dot {
+  /* Milestones up to and including the active one read as "lit". */
+  border-color: rgba(255,255,255,0.85);
+  background: rgba(22, 32, 48, 0.98);
+}
+.rm-node.is-hover .rm-node-dot {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+.rm-node.is-open .rm-node-dot {
+  border-color: #fff;
+  background: rgba(28, 40, 58, 1);
+  box-shadow:
+    0 0 0 4px rgba(255,255,255,0.07),
+    0 0 18px 0 rgba(255,255,255,0.18);
+  transform: translate(-50%, -50%) scale(1.12);
+}
+.rm-node.is-accent.is-open .rm-node-dot {
+  border-color: rgba(230, 120, 80, 0.95);
+  box-shadow:
+    0 0 0 4px rgba(230, 120, 80, 0.14),
+    0 0 22px 0 rgba(230, 120, 80, 0.28);
+}
+.rm-node:active .rm-node-dot {
+  transform: translate(-50%, -50%) scale(0.94);
+  transition-duration: 110ms;
+}
+.rm-node-n {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 11px; letter-spacing: 0.06em; color: #fff;
+}
+
+/* — Label stack (above the dot) — */
+.rm-node-label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: 220px;
+  text-align: center;
+  /* Inactive labels read as muted; active / hovered fill in. */
+  opacity: 0.65;
+  transition: opacity 220ms var(--olm-ease), transform 320ms cubic-bezier(.2, .9, .3, 1.4);
+  pointer-events: none;
+}
+.rm-node-label-top { bottom: 38px; }
+.rm-node.is-hover .rm-node-label,
+.rm-node.is-open  .rm-node-label { opacity: 1; }
+.rm-node.is-open  .rm-node-label-top { transform: translateX(-50%) translateY(-4px); }
+
+.rm-node-year {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.28em; color: rgba(255,255,255,0.62);
+}
+.rm-node-title {
+  font-size: 15px; letter-spacing: -0.005em; color: #fff; font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* — Tether — drops from the active dot toward the detail card. */
+.rm-node-tether {
+  position: absolute;
+  left: 50%; top: 0;
+  width: 1px; height: 0;
+  background: linear-gradient(to bottom,
+    rgba(255,255,255,0.55) 0%,
+    rgba(255,255,255,0) 100%);
+  transform: translateX(-50%);
+  transition: height 360ms cubic-bezier(.2, .9, .25, 1);
+  pointer-events: none;
+}
+.rm-node.is-open .rm-node-tether { height: 92px; }
+
+/* Detail panel — one live row beneath the timeline that swaps in place when
+   a node is clicked. Keyed on openIdx so React remounts it and the fade-up
+   animation replays on every switch. */
+.rm-detail {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 32px;
+  padding: 28px 32px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.02);
+  border-radius: 2px;
+  animation: olm-fade-up 320ms var(--olm-ease);
+}
+.rm-detail-tag {
+  display: flex; flex-direction: column; gap: 4px;
+  border-right: 1px solid rgba(255,255,255,0.12);
+  padding-right: 24px;
+}
+.rm-detail-n {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 11px; letter-spacing: 0.22em; color: rgba(255,255,255,0.55);
+}
+.rm-detail-year {
+  font-size: 40px; letter-spacing: -0.02em; color: #fff; font-weight: 500;
+  line-height: 1;
+}
+.rm-detail-h {
+  font-size: 22px; line-height: 1.2; letter-spacing: -0.015em;
+  font-weight: 500; color: #fff; margin: 0 0 10px;
+}
+.rm-detail-sub { color: rgba(255,255,255,0.68); font-weight: 400; }
+.rm-detail-p {
+  font-size: 15px; line-height: 1.65; color: rgba(255,255,255,0.78);
+  margin: 0 0 18px; max-width: 62ch;
+}
+.rm-detail-partner {
+  display: grid;
+  grid-template-columns: auto 1fr auto 1fr;
+  gap: 8px 18px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  align-items: baseline;
+}
+.rm-detail-partner .k {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+}
+.rm-detail-partner .v {
+  font-size: 14px; color: rgba(255,255,255,0.92);
+}
+
+@media (max-width: 860px) {
+  /* Mobile: collapse to a vertical stack — rail becomes a left-hand
+     line, nodes become rows. Same information shape, no horizontal
+     gymnastics. The rail-fill / head / tether are dropped on mobile;
+     the active state reads through the dot's lit ring instead. */
+  .rm-timeline {
+    height: auto; margin: 0 0 40px;
+    padding: 8px 0 8px 36px;
+  }
+  .rm-rail {
+    left: 16px; right: auto; top: 0;
+    transform: none;
+    width: 1px; height: 100%;
+  }
+  .rm-rail-line {
+    width: 1px; height: 100%;
+    background: linear-gradient(to bottom,
+      rgba(255,255,255,0.10) 0%,
+      rgba(255,255,255,0.28) 8%,
+      rgba(255,255,255,0.28) 92%,
+      rgba(255,255,255,0.10) 100%);
+  }
+  .rm-rail-fill, .rm-rail-head, .rm-rail-tick { display: none; }
+  .rm-rail-cap { width: 7px; height: 1px; left: -3px; top: auto; }
+  .rm-rail-cap-start { top: 0; }
+  .rm-rail-cap-end   { top: auto; bottom: 0; }
+
+  .rm-nodes {
+    position: static; inset: auto;
+    display: flex; flex-direction: column; gap: 28px;
+    padding: 4px 0;
+  }
+  .rm-node {
+    position: static; transform: none;
+    display: grid; grid-template-columns: 40px 1fr; gap: 14px;
+    align-items: start;
+    height: auto;
+    margin-left: -20px;       /* pull the dot onto the rail line */
+  }
+  .rm-node-dot {
+    position: static; transform: none;
+    grid-column: 1; grid-row: 1;
+    width: 38px; height: 38px;
+  }
+  .rm-node.is-hover .rm-node-dot,
+  .rm-node.is-open  .rm-node-dot { transform: none; }
+  .rm-node:active .rm-node-dot   { transform: scale(0.94); }
+  .rm-node-label {
+    position: static; transform: none;
+    grid-column: 2; grid-row: 1;
+    align-items: flex-start; text-align: left;
+    width: auto; max-width: none;
+    opacity: 1;                /* always visible on mobile */
+    padding-top: 4px;
+  }
+  .rm-node-title { white-space: normal; }
+  .rm-node-tether { display: none; }
+
+  .rm-detail { grid-template-columns: 1fr; gap: 18px; padding: 20px 22px; }
+  .rm-detail-tag {
+    flex-direction: row; align-items: baseline; gap: 14px;
+    border-right: 0; border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding: 0 0 10px;
+  }
+  .rm-detail-year { font-size: 32px; }
+  .rm-detail-partner { grid-template-columns: 1fr; gap: 4px; }
+}
+
+/* Reduced motion: drop the easing transitions so users who opt out
+   don't get the rail-fill animation flying past. */
+@media (prefers-reduced-motion: reduce) {
+  .rm-rail-fill, .rm-rail-head, .rm-node-tether,
+  .rm-node-dot, .rm-node-label { transition: none !important; }
+}
+
+/* Keyboard-nav hint beneath the timeline — small, mono, low-contrast. */
+.rm-hint {
+  display: flex; align-items: center; gap: 8px;
+  margin: -32px 0 24px;
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.45);
+}
+.rm-hint-key {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 22px; padding: 0 6px;
+  border: 1px solid rgba(255,255,255,0.22);
+  border-radius: 3px;
+  font-size: 12px; letter-spacing: 0;
+  color: rgba(255,255,255,0.7);
+}
+.rm-hint-text { padding-left: 4px; }
+
+/* The arrow chips inside .rm-hint started life as static spans labelling a
+   keyboard shortcut. They're now real <button>s so a non-keyboard user can
+   step through the timeline by clicking. Reset the native button chrome,
+   keep the same compact mono pill look, and add a clear hover/active
+   feedback loop so the chips read as interactive rather than decorative. */
+.rm-hint-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  background: rgba(255,255,255,0.04);
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  transition: color 160ms var(--olm-ease, ease),
+              background 160ms var(--olm-ease, ease),
+              border-color 160ms var(--olm-ease, ease),
+              transform 220ms cubic-bezier(.2,.9,.3,1.35);
+}
+.rm-hint-btn:hover:not(:disabled) {
+  color: #fff;
+  background: rgba(255,255,255,0.10);
+  border-color: rgba(255,255,255,0.28);
+}
+.rm-hint-btn:active:not(:disabled) {
+  transform: scale(0.92);
+  transition-duration: 90ms;
+}
+.rm-hint-btn:focus-visible {
+  outline: 1px solid rgba(255,255,255,0.55);
+  outline-offset: 2px;
+}
+.rm-hint-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+@media (max-width: 860px) { .rm-hint { display: none; } }
+
+/* Address card (contact page) */
+.addr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 760px) { .addr-grid { grid-template-columns: 1fr; } }
+.addr-card {
+  padding: 28px 28px 30px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(255,255,255,0.02);
+  border-radius: 2px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.addr-card .addr-label {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+}
+.addr-card .addr-city {
+  font-size: 28px; letter-spacing: -0.02em; font-weight: 500; color: #fff;
+  margin: 0;
+}
+.addr-card .addr-lines {
+  font-size: 15px; line-height: 1.55; color: rgba(255,255,255,0.78);
+}
+.addr-card .addr-meta {
+  margin-top: auto;
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 11px; letter-spacing: 0.08em;
+  color: rgba(255,255,255,0.50);
+  border-top: 1px solid rgba(255,255,255,0.12);
+  padding-top: 14px;
+}
+
+/* Timeline (roadmap subpage — extended) */
+.mstones { display: grid; grid-template-columns: 1fr; gap: 0; }
+.mstone {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 28px;
+  padding: 22px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+}
+.mstone .mstone-date {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  padding-top: 3px;
+}
+.mstone .mstone-h {
+  font-size: 18px; font-weight: 500; letter-spacing: -0.01em; color: #fff;
+  margin: 0 0 6px;
+}
+.mstone .mstone-p {
+  font-size: 14px; line-height: 1.55; color: rgba(255,255,255,0.68);
+  margin: 0;
+}
+.mstone[data-status="complete"] .mstone-date { color: rgba(180, 250, 200, 0.7); }
+.mstone[data-status="in-progress"] .mstone-date { color: rgba(180, 210, 255, 0.8); }
+
+/* Newsroom entries */
+.news-list { display: grid; gap: 0; }
+.news-item {
+  display: grid; grid-template-columns: 140px 1fr auto;
+  gap: 28px; align-items: baseline;
+  padding: 22px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+  transition: background 180ms;
+}
+.news-item:hover { background: rgba(255,255,255,0.02); }
+.news-item .news-date {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+}
+.news-item .news-h {
+  font-size: 17px; font-weight: 500; color: rgba(255,255,255,0.92);
+  letter-spacing: -0.005em;
+  margin: 0;
+}
+.news-item .news-kind {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.45);
+}
+@media (max-width: 760px) {
+  .news-item { grid-template-columns: 1fr; gap: 6px; }
+}
+
+/* Alternate band — very subtle panel tint */
+.band-alt { background: rgba(255,255,255,0.02); border-top: 1px solid rgba(255,255,255,0.08); border-bottom: 1px solid rgba(255,255,255,0.08); }
+
+/* Applications subpage — app-row list */
+.app-list { display: flex; flex-direction: column; }
+.app-list .app-row {
+  display: grid; grid-template-columns: 72px 180px 1fr;
+  gap: 28px; align-items: start;
+  padding: 28px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+  background: transparent;  /* override homepage .app-row border */
+  border-top: none;
+}
+.app-list .app-row:first-child { border-top: 1px solid rgba(255,255,255,0.12); }
+
+/* Discreet "operations under progress" status row, sits between sections. */
+.ops-status {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.26em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+}
+.ops-status-dot {
+  display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  background: #4ade80; /* green-400 */
+  box-shadow: 0 0 0 0 rgba(74,222,128,0.55);
+  animation: ops-pulse 2.4s ease-out infinite;
+  flex: none;
+}
+@keyframes ops-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(74,222,128,0.55); }
+  70%  { box-shadow: 0 0 0 8px rgba(74,222,128,0); }
+  100% { box-shadow: 0 0 0 0 rgba(74,222,128,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ops-status-dot { animation: none; }
+}
+
+/* Contact CTA — small, sleek inline white block. Inverts the page's
+   dark canvas: white surface, black text, minimal chrome. Sits at the
+   bottom of a closing section as a single-line affordance to /contact. */
+.contact-cta {
+  display: inline-flex; align-items: center; gap: 12px;
+  margin-top: 28px; padding: 12px 18px;
+  border: 1px solid #fff;
+  border-radius: 2px;
+  background: #fff;
+  color: #0a0e16; text-decoration: none;
+  font-size: 14px; letter-spacing: -0.005em; font-weight: 500;
+  transition: transform 220ms var(--olm-ease, cubic-bezier(.2,.9,.3,1.35)),
+              background 200ms ease;
+}
+.contact-cta:hover {
+  transform: translateY(-1px);
+  background: rgba(255,255,255,0.92);
+}
+.contact-cta:active { transform: translateY(0); }
+.contact-cta-h { color: #0a0e16; }
+.contact-cta-arrow {
+  font-size: 16px; line-height: 1; color: #0a0e16;
+  transition: transform 220ms var(--olm-ease, cubic-bezier(.2,.9,.3,1.35));
+  flex: none;
+}
+.contact-cta:hover .contact-cta-arrow { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) {
+  .contact-cta, .contact-cta-arrow { transition: none; }
+  .contact-cta:hover { transform: none; }
+  .contact-cta:hover .contact-cta-arrow { transform: none; }
+}
+.app-row-idx {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 12px; letter-spacing: 0.18em; color: rgba(255,255,255,0.42);
+  padding-top: 4px;
+}
+.app-row-tag {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.72);
+  padding-top: 4px;
+}
+.app-row-body { }
+.app-row-h {
+  font-size: 22px; font-weight: 500; letter-spacing: -0.01em; color: #fff;
+  margin: 0 0 10px;
+}
+.app-row-p {
+  font-size: 15px; line-height: 1.55; color: rgba(255,255,255,0.72);
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .app-list .app-row { grid-template-columns: 1fr; gap: 10px; }
+}
+
+/* Roadmap timeline */
+.timeline { display: flex; flex-direction: column; gap: 0; }
+.tl-row {
+  display: grid; grid-template-columns: 160px 40px 1fr;
+  gap: 24px; padding: 14px 0;
+}
+.tl-y { padding-top: 4px; }
+.tl-year {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 22px; letter-spacing: 0.02em; font-weight: 500; color: #fff;
+}
+.tl-status {
+  margin-top: 6px;
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+}
+.tl-status-complete { color: rgba(180, 250, 200, 0.82); }
+.tl-status-in-progress { color: rgba(180, 210, 255, 0.88); }
+.tl-status-planned { color: rgba(255,255,255,0.62); }
+.tl-status-horizon { color: rgba(255,255,255,0.45); }
+.tl-line { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 10px; }
+.tl-dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,0.08); }
+.tl-stem { flex: 1; width: 1px; background: rgba(255,255,255,0.18); margin-top: 6px; }
+.tl-body { padding: 4px 0 32px; }
+.tl-h { font-size: 20px; font-weight: 500; letter-spacing: -0.01em; color: #fff; margin: 0 0 8px; }
+.tl-p { font-size: 14.5px; line-height: 1.55; color: rgba(255,255,255,0.72); margin: 0 0 14px; }
+.tl-items { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; }
+.tl-items li {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.7);
+  padding: 5px 10px; border: 1px solid rgba(255,255,255,0.18); border-radius: 100px;
+}
+@media (max-width: 760px) {
+  .tl-row { grid-template-columns: 1fr; gap: 10px; }
+  .tl-line { display: none; }
+}
+
+/* Newsroom subpage — news-row variant (distinct from homepage news-item) */
+.news-list .news-row {
+  display: grid; grid-template-columns: 180px 1fr; gap: 28px;
+  padding: 22px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.12);
+}
+.news-list .news-row:first-child { border-top: 1px solid rgba(255,255,255,0.12); }
+.news-meta {
+  display: flex; flex-direction: column; gap: 8px;
+}
+.news-date {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.48);
+}
+.news-kind {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.72);
+}
+.news-h { font-size: 22px; font-weight: 500; letter-spacing: -0.01em; color: #fff; margin: 0 0 10px; }
+.news-p { font-size: 15px; line-height: 1.55; color: rgba(255,255,255,0.72); margin: 0; }
+.note {
+  font-size: 13px; line-height: 1.6; color: rgba(255,255,255,0.55);
+  padding: 14px 18px;
+  border-left: 2px solid rgba(255,255,255,0.22);
+  background: rgba(255,255,255,0.02);
+}
+@media (max-width: 760px) {
+  .news-list .news-row { grid-template-columns: 1fr; gap: 10px; }
+}
+
+/* Newsroom CTA — minimal white pill that opens the Partner with OLM
+   dialog. Pushed to the far right so it sits out of the lead↔news-list
+   rhythm and the two text blocks read as adjacent. */
+.nr-cta-row { display: flex; justify-content: flex-end; padding-left: 0; }
+@media (max-width: 760px) { .nr-cta-row { justify-content: flex-start; } }
+.nr-cta {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 8px 14px;
+  background: #fff; color: #0f172a;
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+  text-decoration: none; border: 1px solid #fff;
+  align-self: flex-start;
+  transition: background 160ms var(--olm-ease),
+              color 160ms var(--olm-ease),
+              transform 160ms var(--olm-ease);
+}
+.nr-cta:hover {
+  background: transparent; color: #fff;
+}
+
+/* Contact subpage */
+.contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+@media (max-width: 860px) { .contact-grid { grid-template-columns: 1fr; gap: 40px; } }
+.contact-col { }
+.addr-h { font-size: 26px; font-weight: 500; letter-spacing: -0.015em; color: #fff; margin: 0 0 10px; }
+.addr {
+  font-style: normal;
+  font-size: 15px; line-height: 1.65; color: rgba(255,255,255,0.78);
+}
+.direct-lines { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+
+/* Two-up address row — Rome + Sardinia sit side-by-side on the contact
+   page so the page breathes and Direct lines can come up under them. */
+.addr-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: start;
+}
+.addr-row .addr-cell .addr-h { margin-top: 12px; }
+@media (max-width: 700px) {
+  .addr-row { grid-template-columns: 1fr; gap: 40px; }
+}
+.direct-lines li {
+  display: grid; grid-template-columns: 160px 1fr; gap: 16px;
+  padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.08);
+  font-size: 14px;
+}
+.direct-lines li span {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  padding-top: 2px;
+}
+.direct-lines li a { color: rgba(255,255,255,0.92); text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.22); }
+.direct-lines li a:hover { opacity: 0.8; }
+
+/* Contact form */
+.cform { display: flex; flex-direction: column; gap: 16px; margin-top: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > span {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+}
+.field input, .field textarea {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.16);
+  border-radius: 2px;
+  color: #fff; font: inherit; font-size: 14px;
+  padding: 11px 13px; outline: none; resize: vertical;
+  transition: border-color 140ms, background 140ms;
+}
+.field input:focus, .field textarea:focus {
+  border-color: rgba(255,255,255,0.46);
+  background: rgba(255,255,255,0.07);
+}
+.form-hint {
+  font-size: 12px; letter-spacing: 0.02em;
+  color: rgba(255,255,255,0.45);
+  margin-top: 4px;
+}
+
+/* Soft character-count helper rendered under a textarea inside `.field`.
+   Reads as guidance ("N more characters to go.") until the floor is hit,
+   at which point it switches tone to a quiet "ready" affordance. The
+   styling is intentionally minimal — same mono treatment as form labels
+   so it doesn't compete with the field. */
+.field-counter {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.10em;
+  color: rgba(255,255,255,0.42);
+  margin-top: 4px;
+  transition: color 200ms var(--olm-ease, ease);
+}
+.field-counter.is-ok { color: rgba(180, 230, 200, 0.85); }
+
+/* Disabled submit — keep the button visible (so the user can see there's
+   a target), but dim it and disable pointer feedback so the call to
+   action only "lights up" once the form is actually sendable. */
+.cform .btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.cform .btn-primary:disabled:hover { transform: none; }
+.form-ok {
+  padding: 28px 26px;
+  border: 1px solid rgba(180, 250, 200, 0.28);
+  background: rgba(180, 250, 200, 0.05);
+  border-radius: 2px;
+}
+.form-ok-mark {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(180, 250, 200, 0.18);
+  color: rgba(180, 250, 200, 0.95);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 18px; margin-bottom: 14px;
+}
+.form-ok h4 { font-size: 18px; font-weight: 500; color: #fff; margin: 0 0 8px; letter-spacing: -0.01em; }
+.form-ok p { font-size: 14px; line-height: 1.55; color: rgba(255,255,255,0.72); margin: 0; }
+
+/* ───── Motion toggle ─────
+   A small, Apple-style switch placed in the header (compact) and footer
+   (slightly more verbose). Lets visitors disable the cursor-gravity field
+   site-wide. The control is intentionally quiet — same chrome weight as
+   the header nav links — but a hover/focus tooltip explains what it does
+   so it is never mysterious. */
+.motion-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  /* Sit on its own baseline against the surrounding nav links / footer
+     legal text; never inherit transforms from the cursor engine via the
+     data-no-gravity attribute set in JSX. */
+}
+.motion-switch {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  padding: 6px 4px;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 999px;
+  transition: opacity 180ms var(--olm-ease, ease);
+}
+.motion-switch:focus-visible {
+  outline: 1px solid rgba(255,255,255,0.5);
+  outline-offset: 4px;
+}
+.motion-switch-track {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.22);
+  transition: background 220ms var(--olm-ease, ease),
+              border-color 220ms var(--olm-ease, ease);
+  flex: none;
+}
+.motion-switch-knob {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.85);
+  transform: translateY(-50%);
+  transition: transform 280ms cubic-bezier(.2,.9,.3,1.35),
+              background 220ms var(--olm-ease, ease);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.25);
+}
+.motion-switch.is-on .motion-switch-track {
+  background: rgba(255,255,255,0.92);
+  border-color: rgba(255,255,255,0.92);
+}
+.motion-switch.is-on .motion-switch-knob {
+  transform: translate(12px, -50%);
+  background: #0b1220;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.35);
+}
+.motion-switch-label {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.62);
+  transition: color 180ms var(--olm-ease, ease);
+}
+.motion-switch:hover .motion-switch-label,
+.motion-switch.is-on .motion-switch-label { color: rgba(255,255,255,0.92); }
+
+/* Tooltip — appears below the switch on hover/focus, never on click. */
+.motion-tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  white-space: nowrap;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: rgba(255,255,255,0.78);
+  background: rgba(10,16,28,0.92);
+  border: 1px solid rgba(255,255,255,0.12);
+  padding: 7px 10px;
+  border-radius: 6px;
+  opacity: 0;
+  transform: translateY(-2px);
+  pointer-events: none;
+  transition: opacity 180ms var(--olm-ease, ease),
+              transform 220ms cubic-bezier(.2,.9,.3,1.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 5;
+  font-family: var(--olm-font-sans, system-ui, sans-serif);
+  font-weight: 400;
+}
+.motion-tip.open { opacity: 1; transform: translateY(0); }
+
+/* Header variant — sits inline with nav links, label suppressed at
+   smaller widths so it stays compact next to the CTA. */
+.motion-toggle-header { margin: 0 4px 0 6px; }
+.motion-toggle-header .motion-tip { top: calc(100% + 10px); right: 0; }
+
+/* Footer variant — slightly looser; the bottom row is uppercase, so we
+   keep the label there but softened. */
+.motion-toggle-footer .motion-tip { bottom: calc(100% + 10px); top: auto; right: 0; }
+
+@media (max-width: 1100px) {
+  .motion-toggle-header .motion-switch-label { display: none; }
+}
+@media (max-width: 1040px) {
+  /* Below ~1040px the header nav + Partner CTA need every horizontal pixel —
+     the toggle was squeezing "Partner with OLM" into a vertical letter
+     stack. Hide the header copy of the switch early; the footer one still
+     covers the user from this width down. */
+  .motion-toggle-header { display: none; }
+}
+@media (max-width: 720px) {
+  .site-footer .bottom .motion-toggle-footer { order: 3; }
+  .motion-toggle-footer .motion-tip { right: auto; left: 0; }
+}

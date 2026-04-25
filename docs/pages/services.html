@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+
+
+<meta charset="utf-8">
+<title>Services — OLM</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- ─── Security & privacy metadata ───
+     Inline Content-Security-Policy that matches the site's actual asset
+     graph: 'self' (everything in /assets), 'unsafe-inline' + 'unsafe-eval'
+     (required by the inline Babel transpiler at runtime), and unpkg.com
+     (React + ReactDOM + Babel — pinned with SRI). Anything outside this
+     graph is blocked. Production should additionally set the same CSP as
+     a real HTTP header along with HSTS, X-Frame-Options, COOP, COEP,
+     Permissions-Policy, etc. — see SECURITY.md for the full set. -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://unpkg.com; form-action 'self' mailto:; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="robots" content="index, follow">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/globe.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/d3@7.9.0/dist/d3.min.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js" crossorigin="anonymous"></script>
+<style>
+  /* ── Altitude band — vehicle rows (moved from applications) ── */
+  .alt-head-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 56px;
+    align-items: start; margin-bottom: 28px;
+  }
+  .alt-head-grid h2 { max-width: 12ch; margin: 0; }
+  .alt-head-grid .lead { max-width: 52ch; margin: 6px 0 0; }
+  @media (max-width: 860px) {
+    .alt-head-grid { grid-template-columns: 1fr; gap: 18px; }
+  }
+  .alt-list { display: flex; flex-direction: column; }
+  .alt-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 40px;
+    align-items: center;
+    /* Generous vertical airspace — each vehicle needs room to read as its
+       own altitude, not a list item. No borders; the altitude label itself
+       is the separator. */
+    padding: 64px 0;
+  }
+  .alt-row:first-child { padding-top: 32px; }
+  .alt-row:last-child  { padding-bottom: 32px; }
+  .alt-row-alt {
+    font-family: var(--olm-font-mono, ui-monospace, monospace);
+    font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: rgba(255,255,255,0.5); margin: 0 0 8px;
+  }
+  .alt-row-h {
+    font-size: 15px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: #fff; margin: 0 0 10px;
+  }
+  .alt-row-p {
+    font-size: 13.5px; line-height: 1.55;
+    color: rgba(255,255,255,0.72); margin: 0; max-width: 42ch;
+  }
+  .alt-row-guide {
+    /* Empty placeholder — holds the column's width while we await the
+       remaining vehicle renders. No visual treatment; the altitude label
+       alone does the separating now that the dividers are gone. */
+    height: 1px;
+    background: transparent;
+  }
+
+  /* Vehicle art stage — allows the image to bleed past the column edge so
+     it reads as a vehicle flying through the frame, not a thumbnail pinned
+     in a box. Kept aria-hidden=false upstream because the alt text is the
+     label for screen readers. */
+  .alt-row-art {
+    position: relative;
+    display: flex;
+    align-items: center;       /* center in the band vertically */
+    justify-content: flex-end;
+    margin-right: -40px;
+    overflow: visible;
+    pointer-events: none;
+    /* Idle drift lives on the wrapper so the inline transform on <img>
+       (rotate + offset) is preserved. */
+    animation: alt-float 16s ease-in-out infinite;
+    will-change: transform;
+  }
+  @keyframes alt-float {
+    0%,100% { transform: translate(-2px, -3px); }
+    50%     { transform: translate( 2px,  3px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .alt-row-art { animation: none; }
+  }
+  .alt-row-art img {
+    display: block;
+    max-width: none;           /* we control width explicitly per-row */
+    height: auto;
+    /* Distance atmospherics — a soft, spread halo rather than a hard cast,
+       plus a faint haze that reads as air between viewer and vehicle. */
+    filter:
+      drop-shadow(0 14px 24px rgba(8, 14, 26, 0.35))
+      drop-shadow(0 2px 6px rgba(255, 255, 255, 0.06))
+      saturate(0.92)
+      brightness(1.02);
+    opacity: 0.96;
+  }
+  /* Multi-image variant: vehicles share a row, each absolutely positioned
+     by its own x/y so they don't have to line up horizontally. */
+  .alt-row-art-multi {
+    display: block;
+    position: relative;
+    min-height: 140px;
+    overflow: visible;
+  }
+  .alt-row-art-multi img {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform-origin: center;
+  }
+  @keyframes alt-float {
+    0%,100% { transform: translate(-2px, -3px); }
+    50%     { transform: translate( 2px,  3px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .alt-row-art img { animation: none; }
+  }
+  @media (max-width: 980px) {
+    .alt-row-art { margin-right: -16px; }
+    .alt-row-art img { width: 100% !important; max-width: 160px; }
+  }
+  @media (max-width: 760px) {
+    .alt-row-art { margin-right: 0; justify-content: flex-start; }
+  }
+  @media (max-width: 760px) {
+    .alt-row { grid-template-columns: 1fr; gap: 14px; }
+    .alt-row-guide { display: none; }
+  }
+
+  /* Sounding rocket — climbing toward the altitude band section as if
+     headed to suborbit. Anchored to the altitude band wrapper, top-right,
+     smaller than the hero version to read as further away / higher up.
+
+     The OUTER wrapper carries position + the gentle ascent float so the
+     cursor-gravity engine can still own the inner <img>'s transform
+     (it reads the inline `transform: rotate(8deg)` as the base and layers
+     translate/yaw on top). Keeping animation on the wrapper avoids the
+     keyframe stomping the cursor lean every frame. */
+  .alt-band-wrap { position: relative; }
+  .services-hero-rocket-wrap {
+    position: absolute;
+    top: 320px;
+    right: 6%;
+    width: 44px;
+    pointer-events: none;
+    z-index: 1;
+    animation: services-hero-rocket-float 14s ease-in-out infinite;
+    will-change: transform;
+  }
+  .services-hero-rocket {
+    display: block;
+    width: 100%;
+    height: auto;
+    transform-origin: 50% 70%;
+    filter:
+      drop-shadow(0 8px 16px rgba(8, 14, 26, 0.42))
+      drop-shadow(0 2px 6px rgba(255, 255, 255, 0.05))
+      saturate(0.95)
+      brightness(1.02);
+    opacity: 0.92;
+    will-change: transform;
+  }
+  @keyframes services-hero-rocket-float {
+    0%,100% { transform: translate(-2px, -3px); }
+    50%     { transform: translate(2px, 3px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .services-hero-rocket-wrap { animation: none; }
+  }
+  @media (max-width: 1100px) {
+    .services-hero-rocket-wrap { width: 36px; right: 5%; top: 320px; }
+  }
+  @media (max-width: 760px) {
+    .services-hero-rocket-wrap { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="../assets/primitives.jsx"></script>
+<script type="text/babel" src="../assets/globe.jsx"></script>
+<script type="text/babel" src="../assets/sections.jsx"></script>
+<script type="text/babel" src="../assets/page_shell.jsx"></script>
+
+<script type="text/babel">
+  function ServicesPage() {
+    // ───────── Altitude band — vehicles OLM supports ─────────
+    // `img` points to a PNG with alpha; imgW is the render width in px so the
+    // art can breathe past the column edge without deforming the layout.
+    // When `img` is absent, the row falls back to the thin guide line.
+    const ALTS = [
+      { alt: "≈ 100 KM", h: "Suborbital flight",
+        p: "Test and validate next-generation vehicles, flight profiles, and mission architectures.",
+        imgs: [
+          { src: "../assets/vehicles/spaceplane.png",
+            alt: "OLM Aurora-1 spaceplane, three-quarter view",
+            w: 72, x: -360, y: 18, r: -14 },
+          { src: "../assets/vehicles/balloon.png",
+            alt: "High-altitude stratospheric balloon",
+            w: 26, x: -680, y: 130, r: 0 },
+        ] },
+      { alt: "≈ 20 KM", h: "Military drones",
+        p: "Support endurance, systems, and mission testing for advanced unmanned platforms.",
+        img: "../assets/vehicles/military-drone.png",
+        imgAlt: "High-altitude long-endurance military drone, three-quarter view",
+        imgW: 125, imgOffsetY: 0, imgOffsetX: -140, imgRotate: -3 },
+      { alt: "≈ 15 KM", h: "Fighter-class aircraft",
+        p: "Enable advanced flight testing, systems validation, and operational exercises.",
+        img: "../assets/vehicles/fighter.png",
+        imgAlt: "OLM Concept fighter-class aircraft, three-quarter view",
+        imgW: 80, imgOffsetY: 0, imgOffsetX: -440, imgRotate: -4 },
+      { alt: "≈ 10 KM", h: "Commercial aviation",
+        p: "Support airspace integration, connectivity testing, and future aviation operations.",
+        img: "../assets/vehicles/commercial.png",
+        imgAlt: "Commercial airliner, three-quarter view",
+        imgW: 95, imgOffsetY: 0, imgOffsetX: -240, imgRotate: -3 },
+      { alt: "< 1 KM", h: "Small drones",
+        p: "Provide reliable low-altitude testing and operational readiness environments.",
+        img: "../assets/vehicles/small-drone.png",
+        imgAlt: "Quadcopter inspection drone, three-quarter view",
+        imgW: 70, imgOffsetY: 0, imgOffsetX: -480, imgRotate: 0 },
+    ];
+    const services = [
+      { n: "01", h: "Regulatory Services",
+        p: "Sandbox partner under Italian aerospace authorisation. We work with national and EU bodies to license each campaign, shape the framework around novel activity, and keep European chain-of-custody intact.",
+        tags: ["Sandbox operator", "EASA / FAA-aware", "Authorisation"] },
+      { n: "02", h: "Launch Operations",
+        p: "Mission support, range coordination, site readiness, and campaign execution against published Range Safety procedures. Single-pad cadence today, scaling with our partners as authorisation broadens.",
+        tags: ["Range safety", "Single-pad cadence", "Mission control"] },
+      { n: "03", h: "Propulsion & Testing",
+        p: "Test environments for small, medium, and large propulsion systems — hot-fire, qualification, and stage-level campaigns operated on site, to flight-grade telemetry.",
+        tags: ["Hot-fire", "Stage qual", "Flight-grade telemetry"] },
+      { n: "04", h: "Payload Testing Services",
+        p: "ISO 8 (Class 100K) cleanrooms at 17–25 °C and 40–60 % RH. 30-day delivery window, horizontal mate, and a dedicated mission manager from arrival to fairing.",
+        tags: ["ISO 8 cleanroom", "30-day flow", "Mission manager"] },
+    ];
+    // ────── "What's possible next" — innovation proposals
+    const proposals = [
+      { k: "Proposal", h: "Shared European test week",
+        p: "A rotating week-long slot where 3–5 European propulsion teams share the same range, safety officer, and telemetry chain. Cuts per-test overhead for early-stage teams." },
+      { k: "Proposal", h: "Digital twin of the range",
+        p: "A live 3D model of the Sardinia range — hazard cones, no-go zones, traffic, weather — open to partners in read-only mode during campaigns." },
+      { k: "Proposal", h: "Suborbital student programme",
+        p: "Two reserved flight slots per year for European university payloads. Free site access in exchange for open-published flight data." },
+    ];
+    return (
+      <Page title="Services — OLM">
+        <PageHead
+          eyebrow="02 / Services"
+          title={<>Infrastructure, <Em>operated.</Em></>}
+          lead="A single operating surface for the full European mission lifecycle — from propulsion test through payload integration to flight. Every service is staffed, scheduled, and licensed against published manuals."
+        />
+
+        <section className="band">
+          <div className="container">
+            <Reveal className="card-grid col-2">
+              {services.map(s => (
+                <div key={s.n} className="tcard">
+                  <div className="tcard-num">{s.n} / 04</div>
+                  <h3 className="tcard-h">{s.h}</h3>
+                  <p className="tcard-p">{s.p}</p>
+                  <div className="tcard-tags">
+                    {s.tags.map(t => <span key={t} className="pill">{t}</span>)}
+                  </div>
+                </div>
+              ))}
+            </Reveal>
+          </div>
+        </section>
+
+        {/* ─── Altitude band — vehicle rows (moved from applications) ─── */}
+        <section className="band alt-band-wrap">
+          <div className="services-hero-rocket-wrap" aria-hidden="true">
+            <img
+              className="services-hero-rocket"
+              src="../assets/vehicles/sounding-rocket.png"
+              alt="Sounding rocket on suborbital ascent"
+              loading="lazy"
+              decoding="async"
+              style={{ transform: "rotate(8deg)" }}
+            />
+          </div>
+          <div className="container">
+            <Reveal className="alt-head-grid">
+              <h2 className="h2">
+                Across the full<br/><Em>altitude band.</Em>
+              </h2>
+              <p className="lead">
+                From suborbital systems to unmanned aerial platforms, high-performance aircraft, commercial aviation, and small drones, OLM sites are designed to support aerospace and defence testing at multiple operational scales.
+              </p>
+            </Reveal>
+            <Reveal className="alt-list">
+              {ALTS.map(a => (
+                <div key={a.h} className="alt-row">
+                  <div>
+                    <div className="alt-row-alt">{a.alt}</div>
+                    <h3 className="alt-row-h">{a.h}</h3>
+                    <p className="alt-row-p">{a.p}</p>
+                  </div>
+                  {a.imgs && a.imgs.length ? (
+                    <div className="alt-row-art alt-row-art-multi" aria-hidden="false">
+                      {a.imgs.map((v, i) => (
+                        <img
+                          key={i}
+                          src={v.src}
+                          alt={v.alt || ""}
+                          style={{
+                            width: v.w ? `${v.w}px` : "100%",
+                            transform: [
+                              "translateY(-50%)",
+                              v.x ? `translateX(${v.x}px)` : null,
+                              v.y ? `translateY(${v.y}px)` : null,
+                              v.r ? `rotate(${v.r}deg)` : null,
+                            ].filter(Boolean).join(" "),
+                          }}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ))}
+                    </div>
+                  ) : a.img ? (
+                    <div className="alt-row-art" aria-hidden="false">
+                      <img
+                        src={a.img}
+                        alt={a.imgAlt || ""}
+                        style={{
+                          width: a.imgW ? `${a.imgW}px` : "100%",
+                          transform: [
+                            a.imgOffsetX ? `translateX(${a.imgOffsetX}px)` : null,
+                            a.imgOffsetY ? `translateY(${a.imgOffsetY}px)` : null,
+                            a.imgRotate ? `rotate(${a.imgRotate}deg)` : null,
+                          ].filter(Boolean).join(" ") || undefined,
+                        }}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                  ) : (
+                    <div className="alt-row-guide" aria-hidden="true"></div>
+                  )}
+                </div>
+              ))}
+            </Reveal>
+          </div>
+        </section>
+
+        <section className="band">
+          <div className="container">
+            <Reveal style={{ marginBottom: 28 }}>
+              <div className="sub-eyebrow">In the same spirit — what could come next</div>
+              <h2 className="h2" style={{ maxWidth: "22ch" }}>Experimental proposals under review.</h2>
+              <p className="lead" style={{ maxWidth: "62ch", marginTop: 18 }}>
+                Not commitments — open ideas we're discussing with partners. If any would change the shape of your program, we'd like to hear about it.
+              </p>
+            </Reveal>
+            <Reveal className="card-grid col-3">
+              {proposals.map(p => (
+                <div key={p.h} className="tcard">
+                  <div className="tcard-num">{p.k}</div>
+                  <h3 className="tcard-h">{p.h}</h3>
+                  <p className="tcard-p">{p.p}</p>
+                </div>
+              ))}
+            </Reveal>
+          </div>
+        </section>
+      </Page>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<ServicesPage/>);
+</script>
+</body>
+</html>

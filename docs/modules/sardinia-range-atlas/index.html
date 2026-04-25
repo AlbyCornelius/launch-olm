@@ -1,0 +1,1307 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sardinia Range Atlas</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #111214;
+      --panel: rgba(255, 255, 255, 0.045);
+      --panel-strong: rgba(255, 255, 255, 0.07);
+      --text: #f4f5f6;
+      --muted: #a0a5ab;
+      --cyan: #d9f1ff;
+      --gold: #f3e7bf;
+      --route-orbital: #b9e7ff;
+      --route-suborbital: #f0d7a2;
+      --warn: #dbdde0;
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --land: rgba(255, 255, 255, 0.04);
+      --land-line: rgba(255, 255, 255, 0.06);
+      --water: rgba(12, 13, 15, 0.98);
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--text); font-family: Inter, "Avenir Next", "Segoe UI", Arial, sans-serif; }
+    body {
+      background:
+        radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.06), transparent 18%),
+        radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.025), transparent 34%),
+        linear-gradient(180deg, #171719 0%, #121315 52%, #101113 100%);
+      background-size: auto, auto, auto;
+    }
+    button { font: inherit; }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { color: var(--gold); }
+    .app { position: relative; width: 100vw; height: 100vh; padding: 24px; overflow: hidden; }
+    .panel, .globe-shell {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.028)),
+        radial-gradient(circle at top, rgba(255, 255, 255, 0.035), transparent 52%);
+      box-shadow:
+        0 24px 80px rgba(0, 0, 0, 0.28),
+        inset 0 1px 0 rgba(255,255,255,0.035);
+      backdrop-filter: blur(26px) saturate(108%);
+    }
+    .panel { min-width: 0; min-height: 0; overflow: hidden; display: grid; grid-template-rows: auto auto 1fr auto; position: absolute; top: 24px; z-index: 5; max-height: calc(100vh - 48px); }
+    .left-panel { left: 24px; width: min(320px, calc(100vw - 48px)); }
+    .right-panel { right: 24px; width: min(360px, calc(100vw - 48px)); }
+    .header { padding: 20px 20px 14px; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .eyebrow { display: block; margin-bottom: 8px; color: rgba(255,255,255,.76); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .66rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(1.45rem, 2.4vw, 2.55rem); line-height: .98; letter-spacing: -.03em; }
+    h2 { font-size: 1.08rem; line-height: 1.08; letter-spacing: -.015em; }
+    h3 { color: rgba(255,255,255,.95); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; }
+    p { color: rgba(245,246,248,.74); font-size: .82rem; line-height: 1.46; }
+    .intro { display: grid; gap: 12px; padding: 14px 20px; border-bottom: 1px solid rgba(255,255,255,.06); }
+    .notice { padding: 12px 13px; border: 1px solid rgba(255,255,255,.07); border-radius: 14px; background: rgba(255,255,255,.028); color: rgba(245,246,248,.82); font-size: .75rem; line-height: 1.42; }
+    .metric-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .metric { padding: 12px; border: 1px solid rgba(255,255,255,.06); border-radius: 14px; background: rgba(255,255,255,.024); }
+    .metric strong { display: block; font-size: 1rem; line-height: 1; color: var(--text); }
+    .metric span { display: block; margin-top: 6px; color: var(--muted); font-size: .7rem; line-height: 1.35; text-transform: uppercase; letter-spacing: .08em; }
+    .insight-list { display: grid; gap: 10px; }
+    .insight { padding: 12px 13px; border: 1px solid rgba(255,255,255,.06); border-radius: 14px; background: rgba(255,255,255,.022); }
+    .insight strong { display: block; color: var(--text); font-size: .84rem; line-height: 1.1; }
+    .insight small { display: block; margin-top: 5px; color: var(--muted); font-size: .73rem; line-height: 1.42; }
+    .site-list, .details, .sources { overflow: auto; scrollbar-color: rgba(88,220,255,.52) transparent; }
+    .site-list { display: grid; gap: 10px; padding: 14px 16px 18px; }
+    .site-button {
+      display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: start;
+      width: 100%; padding: 14px; border: 1px solid rgba(255,255,255,.06); border-radius: 14px;
+      background: rgba(255,255,255,.025); color: var(--text); text-align: left; cursor: pointer;
+      transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+    }
+    .site-button:hover, .site-button:focus-visible, .site-button.active {
+      border-color: rgba(255,255,255,.16);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      box-shadow: 0 10px 30px rgba(0,0,0,.14);
+      transform: translateY(-1px);
+      outline: none;
+    }
+    .dot { width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--site-color); box-shadow: 0 0 22px rgba(255,255,255,.42); }
+    .site-name { display: block; font-size: .94rem; font-weight: 700; line-height: 1.12; }
+    .site-meta { display: block; margin-top: 5px; color: var(--muted); font-size: .75rem; line-height: 1.4; }
+    .tag { padding: 5px 8px; border: 1px solid rgba(255,255,255,.07); border-radius: 999px; color: rgba(244,245,246,.72); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .61rem; text-transform: uppercase; white-space: nowrap; background: rgba(255,255,255,.02); }
+    .globe-shell { position: absolute; inset: 24px; min-width: 0; min-height: 0; overflow: hidden; cursor: grab; isolation: isolate; border-color: rgba(255,255,255,.04); background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.03), transparent 45%), transparent; }
+    .globe-shell:active { cursor: grabbing; }
+    .globe-shell::before {
+      position: absolute; inset: 0; content: ""; z-index: -1;
+      background:
+        radial-gradient(circle at 50% 47%, rgba(255,255,255,.1), transparent 18%),
+        linear-gradient(90deg, transparent 0 49%, rgba(255,255,255,.016) 49% 51%, transparent 51%),
+        linear-gradient(transparent 0 49%, rgba(255,255,255,.016) 49% 51%, transparent 51%);
+      opacity: .88;
+    }
+    #trafficCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+    #globe { position: relative; z-index: 2; display: block; width: 100%; height: 100%; min-height: 520px; }
+    .hud-strip { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; justify-content: center; gap: 10px; pointer-events: none; flex-wrap: wrap; max-width: calc(100% - 240px); }
+    .readout, .control { display: inline-flex; gap: 10px; align-items: center; padding: 9px 12px; border: 1px solid rgba(255,255,255,.07); border-radius: 999px; background: rgba(22,23,25,.46); color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .69rem; text-transform: uppercase; backdrop-filter: blur(16px); }
+    .readout strong { color: var(--text); }
+    .globe-controls { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; pointer-events: none; max-width: calc(100% - 220px); }
+    .control { pointer-events: auto; }
+    .control button { border: 0; background: transparent; color: var(--cyan); cursor: pointer; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .control button:hover, .control button:focus-visible { color: var(--gold); outline: none; }
+    .segmented { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid rgba(255,255,255,.07); border-radius: 999px; background: rgba(22,23,25,.46); pointer-events: auto; backdrop-filter: blur(16px); }
+    .segmented button { min-width: 92px; padding: 9px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); cursor: pointer; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    .segmented button.active { background: rgba(255,255,255,.12); color: var(--text); }
+    .segmented button:hover, .segmented button:focus-visible { color: var(--text); outline: none; }
+    .details { padding: 16px 20px 18px; }
+    .kv { display: grid; grid-template-columns: 112px 1fr; gap: 9px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.05); font-size: .8rem; line-height: 1.36; }
+    .kv span:first-child { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-transform: uppercase; }
+    .kv span:last-child { color: rgba(233,251,255,.86); }
+    .trajectory-list { display: grid; gap: 9px; margin-top: 14px; }
+    .trajectory { border: 1px solid rgba(255,255,255,.07); border-left: 3px solid rgba(255,255,255,.16); border-radius: 14px; padding: 12px; background: rgba(255,255,255,.022); }
+    .trajectory.suborbital { border-left-color: var(--route-suborbital); }
+    .trajectory.orbital { border-left-color: var(--route-orbital); }
+    .trajectory strong { display: block; margin-bottom: 4px; color: var(--text); font-size: .84rem; text-transform: uppercase; }
+    .trajectory small { display: block; color: var(--muted); font-size: .73rem; line-height: 1.35; }
+    .copy-area { display: grid; gap: 9px; padding: 14px 20px 18px; border-top: 1px solid rgba(255,255,255,.06); }
+    .button-row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .primary { min-height: 42px; border: 1px solid rgba(255,255,255,.08); border-radius: 999px; background: rgba(255,255,255,.03); color: var(--cyan); cursor: pointer; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+    .primary:hover, .primary:focus-visible { border-color: var(--gold); color: var(--gold); outline: none; }
+    .sources { display: grid; gap: 8px; max-height: 184px; padding: 12px 20px 18px; border-top: 1px solid rgba(255,255,255,.06); }
+    .sources a { font-size: .77rem; line-height: 1.3; overflow-wrap: anywhere; }
+    .section-title { display: block; margin-bottom: 10px; color: rgba(255,255,255,.88); font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .sphere { fill: rgba(18,18,20,.38); stroke: rgba(255,255,255,.12); stroke-width: 1.05; }
+    .country { fill: transparent; stroke: rgba(255,255,255,.03); stroke-width: .4; opacity: .35; }
+    .land-dot { fill: rgba(255,255,255,.86); opacity: .82; }
+    .cage { fill: none; stroke: rgba(255,255,255,.22); stroke-width: 1.05; }
+    .cage.secondary { stroke: rgba(255,255,255,.12); stroke-width: .85; }
+    .cage-node { fill: rgba(255,255,255,.96); opacity: .92; }
+    .graticule { fill: none; stroke: rgba(255,255,255,.07); stroke-width: .5; animation: gridPulse 5s ease-in-out infinite alternate; }
+    .corridor { fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; opacity: .9; filter: drop-shadow(0 0 8px rgba(255,255,255,.12)); }
+    .corridor.dimmed { opacity: .16; filter: none; }
+    .corridor.suborbital { stroke: var(--route-suborbital); stroke-width: 2.9; stroke-dasharray: 4 9; opacity: .96; }
+    .corridor.orbital { stroke: var(--route-orbital); stroke-width: 2.5; stroke-dasharray: 13 7 3 7; opacity: .98; }
+    .corridor.highlighted { stroke-width: 4.1; opacity: 1; animation: dash 20s linear infinite; }
+    .launch-arc { fill: none; stroke: color-mix(in srgb, var(--route-suborbital) 88%, white); stroke-width: 1.8; stroke-linecap: round; stroke-dasharray: 2 8; opacity: .9; }
+    .launch-arc.primary { stroke-width: 2.4; stroke-dasharray: 3 9; opacity: .98; }
+    .plane-band { fill: none; stroke: rgba(185, 231, 255, .12); stroke-width: 1; opacity: .56; pointer-events: none; }
+    .plane-band.core { stroke: rgba(185, 231, 255, .34); stroke-width: 1.4; opacity: .88; }
+    .plane-band.selected { stroke: rgba(185, 231, 255, .62); opacity: .96; }
+    .orbit-plane { fill: none; stroke: rgba(185, 231, 255, .56); stroke-width: 1.08; stroke-dasharray: 16 8; opacity: .72; }
+    .orbit-plane.reachable { stroke: rgba(185, 231, 255, .9); stroke-width: 1.58; opacity: .96; }
+    .plane-label { fill: rgba(202,240,255,.96); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-weight: 800; paint-order: stroke; stroke: rgba(0,0,0,.9); stroke-width: 3; pointer-events: none; }
+    .traffic-plane { fill: none; stroke: rgba(244,249,255,.2); stroke-width: .95; opacity: .34; }
+    .traffic-plane.reachable { stroke: rgba(255,255,255,.76); stroke-width: 1.35; opacity: .82; }
+    .traffic-plane.dimmed { opacity: .08; }
+    @keyframes dash { to { stroke-dashoffset: -400; } }
+    @keyframes gridPulse { from { opacity: .55; } to { opacity: 1; } }
+    .track-point { fill: var(--route-suborbital); stroke: rgba(255,255,255,.95); stroke-width: .9; filter: drop-shadow(0 0 8px rgba(240,215,162,.22)); }
+    .track-point.apogee { fill: color-mix(in srgb, var(--route-suborbital) 78%, white); }
+    .track-point.launch { animation: beacon 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes beacon { 50% { transform: scale(1.45); opacity: .68; } }
+    .track-label { fill: rgba(247,232,199,.96); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10px; font-weight: 800; paint-order: stroke; stroke: rgba(0,0,0,.88); stroke-width: 3; pointer-events: none; }
+    .site-marker { fill: var(--site-color); stroke: #fff; stroke-width: .8; filter: drop-shadow(0 0 10px rgba(255,255,255,.28)); cursor: pointer; }
+    .site-label { fill: rgba(233,251,255,.84); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 800; paint-order: stroke; stroke: rgba(0,0,0,.85); stroke-width: 3; pointer-events: none; }
+    .fallback { display: none; position: absolute; top: 72px; left: 50%; z-index: 4; width: min(560px, calc(100% - 34px)); transform: translateX(-50%); }
+    .fallback.visible { display: block; }
+    @media (max-width: 1120px) {
+      .left-panel { width: min(300px, calc(100vw - 32px)); left: 16px; top: 16px; }
+      .right-panel { right: 16px; top: 16px; width: min(340px, calc(100vw - 340px)); max-height: calc(100vh - 32px); }
+      .globe-shell { inset: 16px; }
+    }
+    @media (max-width: 800px) {
+      body { overflow: auto; }
+      .app { height: auto; min-height: 100vh; overflow: visible; padding: 10px; display: grid; grid-template-columns: 1fr; grid-template-rows: auto 72vh auto; gap: 10px; }
+      .globe-shell, .panel { position: relative; inset: auto; left: auto; right: auto; top: auto; width: auto; max-height: none; }
+      .site-list { max-height: 310px; }
+      .hud-strip { display: none; }
+      .globe-controls { max-width: calc(100% - 20px); }
+      .metric-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 520px) {
+      .app { padding: 10px; }
+      .button-row { grid-template-columns: 1fr; }
+      .kv { grid-template-columns: 1fr; gap: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <aside class="panel left-panel" aria-label="Sardinia site overview">
+      <header class="header">
+        <span class="eyebrow" id="moduleEyebrow">Sardinia website module</span>
+        <h1 id="moduleTitle">Sardinia Range Atlas</h1>
+      </header>
+      <section class="intro">
+        <p id="moduleIntro">An embeddable Sardinia orbital-context globe designed for professional aerospace websites, with true-scale traffic, restrained route overlays, and a single-file deployment model.</p>
+        <div class="metric-grid" aria-label="Key metrics">
+          <div class="metric"><strong>39.6000°</strong><span>Latitude north</span></div>
+          <div class="metric"><strong>9.4333°</strong><span>Longitude east</span></div>
+          <div class="metric"><strong>UTC live</strong><span>Traffic propagation</span></div>
+        </div>
+      </section>
+      <nav class="site-list" id="siteList" aria-label="Sardinia site summary"></nav>
+      <section class="copy-area">
+        <div class="button-row">
+          <button class="primary" id="copyData" type="button">Copy Data</button>
+          <button class="primary" id="copyEmbed" type="button">Copy Embed</button>
+        </div>
+        <p id="copyStatus" aria-live="polite">Copy the Sardinia dataset as JSON or a reusable iframe snippet.</p>
+      </section>
+    </aside>
+
+    <section class="globe-shell" id="globeShell" aria-label="Interactive wireframe globe" tabindex="0">
+      <div class="hud-strip">
+        <span class="readout">Projection <strong>orthographic</strong></span>
+        <span class="readout">Zoom <strong id="zoomReadout">1.0x</strong></span>
+        <span class="readout">Attitude <strong id="attitudeReadout">yaw -12° pitch -35°</strong></span>
+        <span class="readout">Traffic <strong id="trafficReadout">off</strong></span>
+        <span class="readout">UTC <strong id="timeReadout">--:--:--</strong></span>
+        <span class="readout">Selected <strong id="selectedReadout">Sardinia</strong></span>
+      </div>
+      <div class="fallback notice" id="fallback">Country boundaries could not load from CDN. Graticules, site markers, and live traffic remain available.</div>
+      <canvas id="trafficCanvas"></canvas>
+      <svg id="globe" role="img" aria-label="Wireframe globe with Sardinia site context and live orbital traffic"></svg>
+      <div class="globe-controls">
+        <span class="control"><button id="resetView" type="button">Reset</button></span>
+        <span class="control"><button id="trafficToggle" type="button">Hide traffic</button></span>
+        <div class="segmented" id="trafficModes" aria-label="Traffic time mode">
+          <button type="button" data-traffic-mode="live" class="active">Live</button>
+          <button type="button" data-traffic-mode="24h">24H</button>
+          <button type="button" data-traffic-mode="48h">48H</button>
+        </div>
+        <span class="control"><button id="zoomOut" type="button">-</button><button id="zoomIn" type="button">+</button></span>
+        <span class="control"><button id="toggleSpin" type="button">Free spin</button></span>
+        <span class="control">Drag to explore // wheel zoom</span>
+      </div>
+    </section>
+
+    <aside class="panel right-panel" aria-label="Sardinia launch site data">
+      <header class="header">
+        <span class="eyebrow" id="detailType">Range dossier</span>
+        <h2 id="detailTitle">Perdasdefogu / Salto di Quirra</h2>
+      </header>
+      <section class="details" id="details"></section>
+      <section class="sources" id="sources"></section>
+    </aside>
+  </main>
+
+  <script src="./site-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/satellite.js@5/dist/satellite.min.js"></script>
+  <script>
+    const ATLAS_CONFIG = window.SARDINIA_ATLAS_CONFIG || {};
+    const LAUNCH_SITES = [
+      {
+        id: "sardinia", name: "Perdasdefogu / Salto di Quirra", region: "Sardinia, Italy", coords: [9.4333, 39.6], color: "#f4f5f6",
+        operator: "Restricted military range in Sardinia with publicly documented propulsion-test and suborbital demonstrator activity",
+        status: "Publicly documented as a range and validation environment. No public orbital launch service or licensed orbital corridor was found in the reviewed sources.",
+        vehicleClass: "Propulsion-test articles, suborbital demonstrators, and range-validation hardware",
+        orbitAccess: "No public orbital launch corridor is shown here. Hypothetical routes are displayed separately as conceptual solution geometry only.",
+        publicPrecision: "Public site claims are restricted to documented location, range function, propulsion-test activity, and live TLE-based orbital traffic. Hypothetical routes are explicitly labeled and separated from the factual layer.",
+        sources: [["Coordinates reference","https://latitude.to/articles-by-country/it/italy/100278/salto-di-quirra"],["Italian Defence Technologies hybrid rocket note","https://www.italiandefencetechnologies.com/space-the-first-hybrid-propulsion-rocket-launched-from-the-salto-di-quirra-range/"],["ESA Zefiro-40 Sardinia test","https://www.esa.int/ESA_Multimedia/Images/2024/05/Zefiro-40_on_its_test_stand_in_Sardinia"]],
+        trajectories: [
+          { id: "sardinia-suborbital-150", label: "Hypothetical suborbital arc", bearing: 136, rangeKm: 50, altitudeKm: "150 km class", basis: "Conceptual geodesic routed into the Sicily Channel from Perdasdefogu. Displayed as a possible suborbital solution, not a published licensed profile.", precision: "hypothetical geodesic", proposal: true, highlighted: true, profileType: "suborbital" },
+          { id: "sardinia-orbital-leo", label: "Objective 2030 orbital family", bearing: 136, rangeKm: 1600, altitudeKm: "400-700 km LEO", basis: "Conceptual southeast orbital geometry drawn for solution exploration against live traffic. Not a public licensed orbital corridor.", precision: "hypothetical orbital geometry", proposal: true, profileType: "orbital", plane: true, planeLabel: "OBJECTIVE 2030 · SEA-CLEAR LEO", targetAltitudesKm: [400, 550, 700], objective2030: true },
+          { id: "sardinia-orbital-sso", label: "Objective 2030 high-inclination family", bearing: 172, rangeKm: 1800, altitudeKm: "500-700 km SSO", basis: "Conceptual high-inclination geometry shown to illustrate a harder orbital family from Sardinia. It is analytical, not operational.", precision: "hypothetical orbital geometry", proposal: true, profileType: "orbital", plane: true, planeLabel: "OBJECTIVE 2030 · HIGH-INCLINATION / SSO", targetAltitudesKm: [500, 600, 700], objective2030: true }
+        ]
+      }
+    ];
+
+    const DATA_EXPORT = { generatedAt: new Date().toISOString(), caveat: "Public research visualization only. This Sardinia module is limited to documented site facts and live TLE-based orbital traffic.", sites: LAUNCH_SITES };
+    const TRAFFIC_SOURCE = ["CelesTrak current GP data", "https://celestrak.org/NORAD/"];
+    const TRAFFIC_GROUPS = [
+      { key: "ACTIVE", label: "Active Catalog", color: "#d9dde3", strategic: false, category: "baseline", catalog: true, relevance: "All active satellites published by CelesTrak" },
+      { key: "STATIONS", label: "Stations", color: "#f5f7fa", strategic: true, category: "anchor", relevance: "Institutional and human spaceflight anchor traffic" },
+      { key: "STARLINK", label: "Starlink", color: "#dff4ff", strategic: true, category: "commercial", relevance: "Highest-volume commercial LEO benchmark" },
+      { key: "ONEWEB", label: "OneWeb", color: "#dff4ff", strategic: true, category: "commercial", relevance: "Commercial enterprise connectivity benchmark" },
+      { key: "KUIPER", label: "Kuiper", color: "#dff4ff", strategic: true, category: "commercial", relevance: "Emerging commercial constellation demand" },
+      { key: "GPS-OPS", label: "GPS", color: "#fff1c7", strategic: true, category: "sovereign", relevance: "Navigation and resilient timing infrastructure" },
+      { key: "GALILEO", label: "Galileo", color: "#fff1c7", strategic: true, category: "sovereign", relevance: "European sovereign navigation and PRS relevance" },
+      { key: "GLONASS", label: "GLONASS", color: "#fff1c7", strategic: true, category: "sovereign", relevance: "Russian sovereign navigation baseline" },
+      { key: "BEIDOU", label: "BeiDou", color: "#fff1c7", strategic: true, category: "sovereign", relevance: "Chinese sovereign navigation baseline" }
+    ];
+    const TRAFFIC_CACHE_KEY = "spaceport-traffic-cache-v4";
+    const TRAFFIC_CACHE_MS = 30 * 60 * 1000;
+    const TRAFFIC_REFRESH_MS = 20 * 60 * 1000;
+    const launchInclination = (latitudeDeg, bearingDeg) => {
+      const rad = Math.PI / 180;
+      const value = Math.sin(bearingDeg * rad) * Math.cos(latitudeDeg * rad);
+      return Math.acos(Math.max(-1, Math.min(1, value))) / rad;
+    };
+    const SITE_MODELS = {
+      sardinia: {
+        reachability: [
+          { minInc: 52, maxInc: 66, minAlt: 350, maxAlt: 750, hypothetical: true },
+          { minInc: 95, maxInc: 99, minAlt: 450, maxAlt: 800, hypothetical: true }
+        ],
+        orbitalFamilies: []
+      }
+    };
+    const MARKET_CONTEXT = [
+      {
+        title: "Documented Site Role",
+        text: "The public record supports Sardinia as a restricted test and validation range with propulsion-test relevance. This module does not claim a published orbital launch service.",
+        source: ["ESA Zefiro-40 Sardinia test", "https://www.esa.int/ESA_Multimedia/Images/2024/05/Zefiro-40_on_its_test_stand_in_Sardinia"]
+      },
+      {
+        title: "Live Orbital Environment",
+        text: "Satellite positions are propagated from current public TLE sets on a rolling UTC clock. Orbital motion is live at the visualization layer even though TLE source files refresh on their own cadence.",
+        source: ["CelesTrak current GP data", "https://celestrak.org/NORAD/"]
+      },
+      {
+        title: "Commercial And Sovereign Layers",
+        text: "Commercial constellations, institutional anchors, and sovereign navigation systems are color-coded so the orbital environment is readable against a dark production website background.",
+        source: ["Galileo PRS", "https://www.euspa.europa.eu/eu-space-programme/galileo/faqs/what-galileo-public-regulated-service"]
+      },
+      {
+        title: "Hypothetical Route Layer",
+        text: "Dashed route arcs and orbital bands are analytical overlays only. They are kept visually separate from the documented site layer and the live traffic layer so the distinction stays clear on a production website.",
+        source: ["Coordinates reference", "https://latitude.to/articles-by-country/it/italy/100278/salto-di-quirra"]
+      },
+      {
+        title: "Objective 2030",
+        text: "Orbital overlays are color-coded as a long-range 2030 objective so the website can show ambition without blurring the line between present capability and future aspiration.",
+        source: ["ESA European Launcher Challenge", "https://www.esa.int/Enabling_Support/Space_Transportation/European_Launcher_Challenge"]
+      }
+    ];
+    const RELEVANCE_NOTES = [];
+    const TRAFFIC_LOOKUP = new Map(TRAFFIC_GROUPS.map(group => [group.label, group]));
+    function applyConfig() {
+      const setText = (id, value) => {
+        if (!value) return;
+        const node = document.getElementById(id);
+        if (node) node.textContent = value;
+      };
+      setText("moduleEyebrow", ATLAS_CONFIG.eyebrow);
+      setText("moduleTitle", ATLAS_CONFIG.title);
+      setText("moduleIntro", ATLAS_CONFIG.intro);
+      setText("copyStatus", ATLAS_CONFIG.copyHint);
+      setText("detailType", ATLAS_CONFIG.detailEyebrow);
+      if (ATLAS_CONFIG.detailTitle) {
+        const node = document.getElementById("detailTitle");
+        if (node) node.textContent = ATLAS_CONFIG.detailTitle;
+      }
+      if (ATLAS_CONFIG.pageTitle) document.title = ATLAS_CONFIG.pageTitle;
+    }
+    applyConfig();
+    const svg = d3.select("#globe");
+    const shell = document.getElementById("globeShell");
+    const siteList = document.getElementById("siteList");
+    const details = document.getElementById("details");
+    const sources = document.getElementById("sources");
+    const detailTitle = document.getElementById("detailTitle");
+    const selectedReadout = document.getElementById("selectedReadout");
+    const zoomReadout = document.getElementById("zoomReadout");
+    const attitudeReadout = document.getElementById("attitudeReadout");
+    const trafficReadout = document.getElementById("trafficReadout");
+    const timeReadout = document.getElementById("timeReadout");
+    const trafficCanvas = document.getElementById("trafficCanvas");
+    const trafficCtx = trafficCanvas.getContext("2d");
+    const fallback = document.getElementById("fallback");
+    const copyStatus = document.getElementById("copyStatus");
+    const projection = d3.geoOrthographic().precision(0.2);
+    const path = d3.geoPath(projection);
+    const graticule = d3.geoGraticule10();
+    const sphere = { type: "Sphere" };
+    const layers = { base: svg.append("g"), cage: svg.append("g"), countries: svg.append("g"), landDots: svg.append("g"), trafficPlanes: svg.append("g"), planeBands: svg.append("g"), planes: svg.append("g"), trajectories: svg.append("g"), annotations: svg.append("g"), markers: svg.append("g"), labels: svg.append("g") };
+    let world = null, selected = "sardinia", spinning = false, dragging = false, lastTime = Date.now(), baseScale = 1, zoomFactor = 1;
+    let velocityLon = 0;
+    let velocityLat = 0;
+    let velocityRoll = 0;
+    let lastDragTime = 0;
+    let dragStart = null;
+    let trafficEnabled = true;
+    let trafficObjects = [];
+    let trafficPlanes = [];
+    let trafficHotspots = [];
+    let trafficStatus = "Loading live public orbital traffic.";
+    let viewMode = "facts";
+    let lastTrafficDraw = 0;
+    let lastTrafficPropagate = 0;
+    let trafficLiveMode = false;
+    let trafficTimeMode = "live";
+    let trafficReplayAnchorMs = Date.now();
+    let trafficReplayPerfMs = 0;
+    let trafficRefreshTimer = null;
+    const orbitAltitudeExaggeration = 1;
+    let landDots = [];
+
+    function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
+    function siteById(id) { return LAUNCH_SITES.find(site => site.id === id); }
+    function formatCoords(coords) { return `${coords[1].toFixed(4)}°, ${coords[0].toFixed(4)}°`; }
+    function destinationPoint(lon, lat, bearingDeg, distanceKm) {
+      const R = 6371, d = distanceKm / R, br = bearingDeg * Math.PI / 180, p1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
+      const sp2 = Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(br);
+      const p2 = Math.asin(sp2);
+      const l2 = l1 + Math.atan2(Math.sin(br) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * sp2);
+      return [((l2 * 180 / Math.PI + 540) % 360) - 180, p2 * 180 / Math.PI];
+    }
+    function trajectoryFeature(site, t) {
+      const pts = [], steps = Math.max(12, Math.round(t.rangeKm / 140));
+      for (let i = 0; i <= steps; i++) pts.push(destinationPoint(site.coords[0], site.coords[1], t.bearing, t.rangeKm * i / steps));
+      return {
+        type: "Feature",
+        properties: {
+          siteId: site.id,
+          trajectoryId: t.id,
+          highlighted: t.highlighted,
+          proposal: t.proposal,
+          profileType: t.profileType,
+          plane: t.plane,
+          planeLabel: t.planeLabel,
+          targetAltitudesKm: t.targetAltitudesKm,
+          objective2030: t.objective2030,
+          altitudeKm: t.altitudeKm,
+          bearing: t.bearing,
+          start: site.coords,
+          apogee: destinationPoint(site.coords[0], site.coords[1], t.bearing, t.rangeKm / 2),
+          end: destinationPoint(site.coords[0], site.coords[1], t.bearing, t.rangeKm)
+        },
+        geometry: { type: "LineString", coordinates: pts }
+      };
+    }
+    const trajectories = LAUNCH_SITES.flatMap(site => site.trajectories.map(t => trajectoryFeature(site, t)));
+    function visible(coords) { return d3.geoDistance(coords, [-projection.rotate()[0], -projection.rotate()[1]]) < Math.PI / 2; }
+    function project3D(coords, altitudeKm = 0) {
+      const rotated = d3.geoRotation(projection.rotate())(coords);
+      const lambda = rotated[0] * Math.PI / 180;
+      const phi = rotated[1] * Math.PI / 180;
+      const radius = 1 + (altitudeKm / 6371) * orbitAltitudeExaggeration;
+      const cosPhi = Math.cos(phi);
+      const visibleSide = cosPhi * Math.cos(lambda) >= -0.08;
+      const scale = projection.scale();
+      const translate = projection.translate();
+      return {
+        x: translate[0] + radius * scale * cosPhi * Math.sin(lambda),
+        y: translate[1] - radius * scale * Math.sin(phi),
+        visible: visibleSide
+      };
+    }
+    function path3D(coords, altitudeKm = 0) {
+      const projected = coords.map(point => project3D(point, altitudeKm));
+      let open = false;
+      let d = "";
+      projected.forEach(point => {
+        if (!point.visible) {
+          open = false;
+          return;
+        }
+        d += `${open ? "L" : "M"}${point.x.toFixed(1)},${point.y.toFixed(1)}`;
+        open = true;
+      });
+      return d;
+    }
+    function altitudeForPlane(feature) {
+      const values = feature.properties.targetAltitudesKm || [550];
+      return values.reduce((sum, value) => sum + value, 0) / values.length;
+    }
+    function buildLandDots() {
+      if (!world?.features?.length) {
+        landDots = [];
+        return;
+      }
+      const dots = [];
+      for (let lat = -60; lat <= 82; lat += 2.5) {
+        for (let lon = -180; lon <= 180; lon += 2.5) {
+          const point = [lon, lat];
+          if (world.features.some(feature => d3.geoContains(feature, point))) dots.push(point);
+        }
+      }
+      landDots = dots;
+    }
+    function siteModel(siteId) {
+      return SITE_MODELS[siteId] || { reachability: [], orbitalFamilies: [] };
+    }
+    function siteReachability(siteId) {
+      return siteModel(siteId).reachability || [];
+    }
+    function siteOrbitalFamilies(site) {
+      return siteModel(site.id).orbitalFamilies.map(family => ({
+        ...family,
+        id: `${site.id}-${family.id}`,
+        siteId: site.id,
+        planeLabel: family.label,
+        plane: true
+      }));
+    }
+    function siteMatchesTraffic(siteId, item) {
+      const ranges = siteReachability(siteId);
+      return ranges.some(range =>
+        item.inclination >= range.minInc &&
+        item.inclination <= range.maxInc &&
+        item.altitudeKm >= range.minAlt &&
+        item.altitudeKm <= range.maxAlt
+      );
+    }
+    function roundTo(value, step) {
+      return Math.round(value / step) * step;
+    }
+    function prioritizeTrafficForSelectedSite() {
+      const currentSite = siteById(selected);
+      trafficObjects.sort((a, b) => {
+        const aReachable = currentSite ? siteMatchesTraffic(currentSite.id, a) : false;
+        const bReachable = currentSite ? siteMatchesTraffic(currentSite.id, b) : false;
+        if (aReachable !== bReachable) return aReachable ? -1 : 1;
+        if ((a.altitudeKm < 2500) !== (b.altitudeKm < 2500)) return a.altitudeKm < 2500 ? -1 : 1;
+        return a.altitudeKm - b.altitudeKm;
+      });
+    }
+    function summarizeTraffic() {
+      const buckets = new Map();
+      trafficObjects.forEach(item => {
+        const inclination = roundTo(item.inclination, 0.5);
+        const altitude = roundTo(item.altitudeKm, item.altitudeKm > 5000 ? 500 : 50);
+        const key = `${inclination}|${altitude}`;
+        const bucket = buckets.get(key) || { inclination, altitudeKm: altitude, count: 0, groups: new Set() };
+        bucket.count += 1;
+        bucket.groups.add(item.groupLabel);
+        buckets.set(key, bucket);
+      });
+      trafficHotspots = [...buckets.values()]
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 24)
+        .map(item => ({ ...item, groups: [...item.groups].sort() }));
+    }
+    function normalizeAngle(value) {
+      return ((((value + 180) % 360) + 360) % 360) - 180;
+    }
+    function updateViewButtons() {}
+    function updateTrafficModeButtons() {
+      document.querySelectorAll("#trafficModes button").forEach(button => {
+        button.classList.toggle("active", button.dataset.trafficMode === trafficTimeMode);
+      });
+    }
+    function setTrafficTimeMode(mode) {
+      trafficTimeMode = mode;
+      trafficReplayAnchorMs = Date.now();
+      trafficReplayPerfMs = performance.now();
+      updateTrafficModeButtons();
+      renderDetails();
+      draw();
+    }
+    function trafficSimulationDate(timestampMs = performance.now()) {
+      if (trafficTimeMode === "live") return new Date();
+      const spans = {
+        "24h": { spanMs: 24 * 60 * 60 * 1000, loopMs: 14000 },
+        "48h": { spanMs: 48 * 60 * 60 * 1000, loopMs: 18000 }
+      };
+      const config = spans[trafficTimeMode] || spans["24h"];
+      const progress = ((timestampMs - trafficReplayPerfMs) % config.loopMs + config.loopMs) % config.loopMs / config.loopMs;
+      return new Date((trafficReplayAnchorMs - config.spanMs) + progress * config.spanMs);
+    }
+    function trafficPropagationIntervalMs() {
+      if (trafficTimeMode === "24h") return 220;
+      if (trafficTimeMode === "48h") return 180;
+      return 650;
+    }
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+    function lerpLongitude(a, b, t) {
+      let delta = b - a;
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+      const value = a + delta * t;
+      return ((((value + 180) % 360) + 360) % 360) - 180;
+    }
+    function displayTrafficState(item, timestampMs = performance.now()) {
+      const prevCoords = item.prevCoords || item.coords;
+      const prevAltitudeKm = Number.isFinite(item.prevAltitudeKm) ? item.prevAltitudeKm : item.altitudeKm;
+      const interval = trafficPropagationIntervalMs();
+      const t = clamp((timestampMs - lastTrafficPropagate) / interval, 0, 1);
+      return {
+        coords: [
+          lerpLongitude(prevCoords[0], item.coords[0], t),
+          lerp(prevCoords[1], item.coords[1], t)
+        ],
+        altitudeKm: lerp(prevAltitudeKm, item.altitudeKm, t),
+        previousCoords: prevCoords,
+        previousAltitudeKm: prevAltitudeKm
+      };
+    }
+    function trajectoriesForView() {
+      const site = siteById("sardinia");
+      return site ? site.trajectories : [];
+    }
+    function orbitPlanesForView() {
+      return siteOrbitPlanes("sardinia");
+    }
+    function trafficGroupsForView() {
+      return new Set(TRAFFIC_GROUPS.filter(group => group.strategic).map(group => group.label));
+    }
+    function updateHudReadouts() {
+      const [yaw, pitch] = projection.rotate();
+      attitudeReadout.textContent = `yaw ${normalizeAngle(yaw).toFixed(1)}° pitch ${pitch.toFixed(1)}°`;
+      const modeLabel = trafficTimeMode === "live" ? "live" : `${trafficTimeMode} sweep`;
+      trafficReadout.textContent = trafficEnabled ? `${modeLabel} ${trafficObjects.length} sats / ${trafficPlanes.length} planes` : "off";
+      timeReadout.textContent = trafficSimulationDate(performance.now()).toISOString().slice(11, 19);
+    }
+    function bestVisibleLabelPoint(coords, altitudeKm) {
+      let best = null;
+      coords.forEach((point, index) => {
+        if (index % 6 !== 0) return;
+        const projected = project3D(point, altitudeKm);
+        if (!projected.visible) return;
+        if (!best || projected.y < best.y) best = { ...projected };
+      });
+      return best;
+    }
+    function greatCirclePlaneFeature(site, t) {
+      const points = [];
+      for (let d = -20000; d <= 20000; d += 260) {
+        points.push(destinationPoint(site.coords[0], site.coords[1], t.bearing, d));
+      }
+      return {
+        type: "Feature",
+        properties: { siteId: site.id, trajectoryId: t.id, planeLabel: t.planeLabel || t.label, bearing: t.bearing, targetAltitudesKm: t.targetAltitudesKm || [], inclination: t.inclination || null, confidence: t.confidence || null },
+        geometry: { type: "LineString", coordinates: points }
+      };
+    }
+    const orbitPlanes = LAUNCH_SITES.flatMap(site => [...site.trajectories.filter(t => t.plane), ...siteOrbitalFamilies(site)].map(t => greatCirclePlaneFeature(site, t)));
+    const decorativeCagePlanes = [
+      { id: "cage-equator", feature: orbitPlaneFromElements({ inclination: 0, raan: 0 }), altitudeKm: 80, secondary: false },
+      { id: "cage-tilt-a", feature: orbitPlaneFromElements({ inclination: 38, raan: 22 }), altitudeKm: 110, secondary: false },
+      { id: "cage-tilt-b", feature: orbitPlaneFromElements({ inclination: 62, raan: 88 }), altitudeKm: 110, secondary: false },
+      { id: "cage-tilt-c", feature: orbitPlaneFromElements({ inclination: 118, raan: 146 }), altitudeKm: 110, secondary: true },
+      { id: "cage-tilt-d", feature: orbitPlaneFromElements({ inclination: 82, raan: 214 }), altitudeKm: 110, secondary: true },
+      { id: "cage-tilt-e", feature: orbitPlaneFromElements({ inclination: 144, raan: 310 }), altitudeKm: 110, secondary: true }
+    ];
+    const decorativeCageNodes = d3.range(0, 360, 45).flatMap(lon => [[lon - 180, 56], [lon - 180, -56]]);
+    function siteOrbitPlanes(siteId) {
+      return orbitPlanes.filter(f => f.properties.siteId === siteId);
+    }
+    function trafficPlaneReachable(siteId, plane) {
+      const ranges = siteReachability(siteId);
+      if (!ranges.length) return false;
+      return ranges.some(range =>
+        plane.inclination >= range.minInc &&
+        plane.inclination <= range.maxInc &&
+        plane.altitudeKm >= range.minAlt &&
+        plane.altitudeKm <= range.maxAlt
+      );
+    }
+    function renderSiteList() {
+      siteList.innerHTML = "";
+      const site = LAUNCH_SITES[0];
+      const add = (color, name, meta, tag) => {
+        const b = document.createElement("button");
+        b.className = "site-button active";
+        b.style.setProperty("--site-color", color);
+        b.type = "button";
+        b.innerHTML = `<span class="dot"></span><span><span class="site-name">${name}</span><span class="site-meta">${meta}</span></span><span class="tag">${tag}</span>`;
+        b.addEventListener("click", () => setSelected("sardinia"));
+        siteList.appendChild(b);
+      };
+      add(site.color, site.name, `${site.region}<br>Restricted range with documented propulsion-test activity and no public orbital launch claim.`, "public view");
+      const insights = document.createElement("div");
+      insights.className = "insight-list";
+      insights.innerHTML = MARKET_CONTEXT.map(item => `<div class="insight"><strong>${item.title}</strong><small>${item.text}</small></div>`).join("");
+      siteList.appendChild(insights);
+    }
+
+    function renderDetails() {
+      const site = siteById(selected);
+      detailTitle.textContent = site.name;
+      selectedReadout.textContent = site.name;
+      const visibleFamilies = siteOrbitalFamilies(site);
+      const visibleSiteTrajectories = trajectoriesForView();
+      const strategicTrafficGroups = trafficGroupsForView();
+      const hotspotNote = trafficEnabled && trafficHotspots.length
+        ? `<div class="notice"><span class="section-title">Observed Density Bands</span>${trafficHotspots.slice(0, 6).map(item => `${item.inclination.toFixed(1)}° / ${Math.round(item.altitudeKm)} km (${item.count})`).join(" · ")}.</div>`
+        : "";
+      const strategicTrafficNote = trafficEnabled && strategicTrafficGroups.size
+        ? `<div class="notice"><span class="section-title">Traffic Color Code</span>Commercial constellations: ice white. Sovereign navigation systems: pale gold. Institutional anchor traffic: bright white. Baseline traffic: soft silver.</div>`
+        : "";
+      const hypotheticalNote = `<div class="notice"><span class="section-title">Route Overlay Key</span>Suborbital concepts are shown in warm gold. Orbital concepts are shown in cool blue and tagged as Objective 2030. These overlays are analytical and non-operational.</div>`;
+      details.innerHTML = `
+        <div class="kv"><span>Location</span><span>${site.region}</span></div>
+        <div class="kv"><span>Coordinates</span><span>${site.coords[1].toFixed(4)}°, ${site.coords[0].toFixed(4)}°</span></div>
+        <div class="kv"><span>Operator</span><span>${site.operator}</span></div>
+        <div class="kv"><span>Status</span><span>${site.status}</span></div>
+        <div class="kv"><span>Public limit</span><span>No public licensed orbital launch corridor or operational orbital launch service was found for Sardinia in the reviewed sources.</span></div>
+        <div class="kv"><span>Altitude scale</span><span>Rendered at true geometric scale against Earth radius, without vertical exaggeration.</span></div>
+        <div class="kv"><span>Traffic motion</span><span>Propagated from current TLEs with three time states: live, accelerated 24-hour sweep, and accelerated 48-hour sweep. Satellite dots and orbital plane traces are rendered at their current altitude with no vertical exaggeration, using the same Earth-radius scale as the route bands.</span></div>
+        <div class="kv"><span>Vehicle class</span><span>${site.vehicleClass}</span></div>
+        <div class="kv"><span>Orbit access</span><span>${site.orbitAccess}</span></div>
+        <div class="kv"><span>Precision</span><span>${site.publicPrecision}</span></div>
+        <div class="kv"><span>Traffic</span><span>${trafficStatus}</span></div>
+        ${hotspotNote}
+        ${strategicTrafficNote}
+        ${hypotheticalNote}
+        <div class="trajectory-list">${visibleSiteTrajectories.map(t => {
+          const apogee = destinationPoint(site.coords[0], site.coords[1], t.bearing, t.rangeKm / 2);
+          const terminal = destinationPoint(site.coords[0], site.coords[1], t.bearing, t.rangeKm);
+          const routeClass = t.profileType === "orbital" ? "orbital" : "suborbital";
+          const geometryLine = t.profileType === "orbital"
+            ? `Bearing ${t.bearing}° true · ${t.altitudeKm} · Objective 2030`
+            : `Bearing ${t.bearing}° true · ${t.altitudeKm}`;
+          const pointLine = t.profileType === "orbital"
+            ? `Launch ${formatCoords(site.coords)} · Mid-track reference ${formatCoords(apogee)} · Far-track reference ${formatCoords(terminal)}`
+            : `Launch ${formatCoords(site.coords)} · Apogee ground point ${formatCoords(apogee)}`;
+          return `<div class="trajectory ${routeClass}"><strong>${t.label}</strong><small>${t.precision} · ${geometryLine}</small><small>${pointLine}</small><small>${t.basis}</small></div>`;
+        }).join("")}${visibleFamilies.map(f => `<div class="trajectory" style="--site-color:${site.color}"><strong>${f.label}</strong><small>Bearing ${f.bearing}° true · Altitude bands ${f.targetAltitudesKm.join(", ")} km · ${f.inclination}</small><small>${f.confidence}</small></div>`).join("")}</div>
+      `;
+      sources.innerHTML = [TRAFFIC_SOURCE, ...site.sources, ...MARKET_CONTEXT.map(item => item.source)].map(([label, url]) => `<a href="${url}" target="_blank" rel="noreferrer">${label}</a>`).join("");
+    }
+
+    function setSelected(id) {
+      selected = id;
+      const site = siteById(id);
+      if (site) {
+        const keepZoom = zoomFactor;
+        const keepScale = projection.scale();
+        const [, , keepRoll] = projection.rotate();
+        projection.rotate([-site.coords[0], -site.coords[1], keepRoll]);
+        projection.scale(keepScale);
+        zoomFactor = keepZoom;
+        zoomReadout.textContent = `${zoomFactor.toFixed(1)}x`;
+        velocityLon = 0;
+        velocityLat = 0;
+        velocityRoll = 0;
+        spinning = false;
+        document.getElementById("toggleSpin").textContent = "Free spin";
+      } else {
+        spinning = false;
+        velocityLon = 0;
+        velocityLat = 0;
+        velocityRoll = 0;
+        document.getElementById("toggleSpin").textContent = "Free spin";
+      }
+      shell.focus({ preventScroll: true });
+      if (trafficEnabled) prioritizeTrafficForSelectedSite();
+      updateViewButtons(); renderSiteList(); renderDetails(); draw();
+    }
+
+    function resize() {
+      const r = shell.getBoundingClientRect();
+      const w = Math.max(320, r.width), h = Math.max(420, r.height);
+      const dpr = window.devicePixelRatio || 1;
+      trafficCanvas.width = Math.round(w * dpr);
+      trafficCanvas.height = Math.round(h * dpr);
+      trafficCanvas.style.width = `${w}px`;
+      trafficCanvas.style.height = `${h}px`;
+      trafficCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      svg.attr("viewBox", `0 0 ${w} ${h}`);
+      baseScale = Math.min(w, h) * 0.43;
+      projection.translate([w / 2, h / 2]).scale(baseScale * zoomFactor);
+      draw();
+    }
+
+    function setZoomFactor(value) {
+      zoomFactor = clamp(value, 0.85, 14);
+      projection.scale(baseScale * zoomFactor);
+      zoomReadout.textContent = `${zoomFactor.toFixed(1)}x`;
+      draw();
+    }
+
+    function draw() {
+      updateHudReadouts();
+      layers.base.selectAll("path.sphere").data([sphere]).join("path").attr("class", "sphere").attr("d", path);
+      layers.cage.selectAll("path.cage").data(decorativeCagePlanes, d => d.id).join("path")
+        .attr("class", d => `cage ${d.secondary ? "secondary" : ""}`.trim())
+        .attr("d", d => path3D(d.feature.geometry.coordinates, d.altitudeKm));
+      layers.cage.selectAll("circle.cage-node").data(decorativeCageNodes).join("circle")
+        .attr("class", "cage-node")
+        .attr("r", 3)
+        .attr("cx", d => project3D(d, 120).x)
+        .attr("cy", d => project3D(d, 120).y)
+        .style("opacity", d => project3D(d, 120).visible ? 0.92 : 0);
+      layers.base.selectAll("path.graticule").data([graticule]).join("path").attr("class", "graticule").attr("d", path);
+      if (world) layers.countries.selectAll("path.country").data(world.features).join("path").attr("class", "country").attr("d", path);
+      layers.landDots.selectAll("circle.land-dot").data(landDots).join("circle")
+        .attr("class", "land-dot")
+        .attr("r", 1.15)
+        .attr("cx", d => projection(d)?.[0] ?? -999)
+        .attr("cy", d => projection(d)?.[1] ?? -999)
+        .style("opacity", d => visible(d) ? 0.86 : 0);
+      const allowedIds = new Set(trajectoriesForView().map(t => t.id));
+      const visibleTrajectories = trajectories.filter(f => f.properties.siteId === "sardinia" && allowedIds.has(f.properties.trajectoryId));
+      const visiblePlanes = orbitPlanesForView();
+      const strategicTrafficGroups = trafficGroupsForView();
+      const planeBands = visiblePlanes.flatMap(feature => {
+        const altitudes = feature.properties.targetAltitudesKm || [altitudeForPlane(feature)];
+        const coreAltitude = altitudes[Math.floor(altitudes.length / 2)];
+        return altitudes.map(altitudeKm => ({
+          key: `${feature.properties.trajectoryId}-${altitudeKm}`,
+          feature,
+          altitudeKm,
+          core: altitudeKm === coreAltitude
+        }));
+      });
+      const visibleTrafficPlanes = trafficEnabled
+        ? trafficPlanes.filter(d => strategicTrafficGroups.has(d.groupLabel)).slice(0, 10)
+        : [];
+      layers.trafficPlanes.selectAll("path.traffic-plane").data(visibleTrafficPlanes, d => d.id).join("path")
+        .attr("class", d => `traffic-plane ${strategicTrafficGroups.has(d.groupLabel) ? "reachable" : "dimmed"}`)
+        .attr("d", d => path3D(d.feature.geometry.coordinates, d.altitudeKm || 550));
+      layers.planeBands.selectAll("path.plane-band").data(planeBands, d => d.key).join("path")
+        .attr("class", d => `plane-band ${d.core ? "core" : ""} selected`)
+        .attr("d", d => path3D(d.feature.geometry.coordinates, d.altitudeKm));
+      layers.planes.selectAll("path.orbit-plane").data(visiblePlanes, f => f.properties.trajectoryId).join("path")
+        .attr("class", "orbit-plane reachable")
+        .attr("d", f => path3D(f.geometry.coordinates, altitudeForPlane(f)));
+      layers.trajectories.selectAll("path.corridor").data(visibleTrajectories, f => f.properties.trajectoryId).join("path")
+        .attr("class", f => ["corridor", f.properties.proposal ? "proposal" : "", f.properties.profileType || "", f.properties.highlighted ? "highlighted" : ""].filter(Boolean).join(" "))
+        .style("--site-color", f => siteById(f.properties.siteId).color).attr("d", path);
+      const proposalFeatures = visibleTrajectories.filter(f => f.properties.proposal);
+      const suborbitalFeatures = proposalFeatures.filter(f => f.properties.profileType === "suborbital");
+      const launchArcs = suborbitalFeatures.map(feature => {
+        const altitudePeak = Number.parseFloat(feature.properties.altitudeKm) || 150;
+        const coords = feature.geometry.coordinates;
+        const arcPoints = coords.map((coord, index) => {
+          const s = coords.length <= 1 ? 0 : index / (coords.length - 1);
+          return { coord, altitudeKm: Math.max(0, 4 * altitudePeak * s * (1 - s)) };
+        });
+        return { id: `${feature.properties.trajectoryId}-arc`, primary: feature.properties.highlighted, arcPoints };
+      });
+      layers.annotations.selectAll("path.launch-arc").data(launchArcs, d => d.id).join("path")
+        .attr("class", d => `launch-arc ${d.primary ? "primary" : ""}`.trim())
+        .attr("d", d => {
+          let open = false;
+          let pathData = "";
+          d.arcPoints.forEach(point => {
+            const projected = project3D(point.coord, point.altitudeKm);
+            if (!projected.visible) {
+              open = false;
+              return;
+            }
+            pathData += `${open ? "L" : "M"}${projected.x.toFixed(1)},${projected.y.toFixed(1)}`;
+            open = true;
+          });
+          return pathData;
+        });
+      const trackPoints = suborbitalFeatures.flatMap(f => [
+        { id: `${f.properties.trajectoryId}-launch`, type: "launch", coords: f.properties.start, siteId: f.properties.siteId, label: "LAUNCH" },
+        { id: `${f.properties.trajectoryId}-apogee`, type: "apogee", coords: f.properties.apogee, siteId: f.properties.siteId, label: `${f.properties.altitudeKm}` }
+      ]);
+      layers.annotations.selectAll("circle.track-point").data(trackPoints, d => d.id).join("circle")
+        .attr("class", d => `track-point ${d.type}`)
+        .style("--site-color", d => siteById(d.siteId).color)
+        .attr("r", d => d.type === "apogee" ? 5 : 4)
+        .attr("cx", d => projection(d.coords)?.[0] ?? -999)
+        .attr("cy", d => projection(d.coords)?.[1] ?? -999)
+        .style("opacity", d => visible(d.coords) ? 1 : 0);
+      layers.annotations.selectAll("text.track-label").data(trackPoints, d => d.id).join("text")
+        .attr("class", "track-label")
+        .attr("x", d => (projection(d.coords)?.[0] ?? -999) + 8)
+        .attr("y", d => (projection(d.coords)?.[1] ?? -999) + (d.type === "apogee" ? -8 : 4))
+        .style("opacity", d => visible(d.coords) ? 1 : 0)
+        .text(d => d.label);
+      const now = performance.now();
+      if (!trafficEnabled || now - lastTrafficDraw > 70 || dragging) {
+        lastTrafficDraw = now;
+        const rect = shell.getBoundingClientRect();
+        trafficCtx.clearRect(0, 0, rect.width, rect.height);
+        const activeTraffic = trafficObjects;
+        activeTraffic.forEach(item => {
+          const displayState = displayTrafficState(item, now);
+          const point = project3D(displayState.coords, displayState.altitudeKm);
+          if (!point.visible) return;
+          const strategic = strategicTrafficGroups.has(item.groupLabel);
+          const group = TRAFFIC_LOOKUP.get(item.groupLabel);
+          const category = group?.category || "baseline";
+          const colors = {
+            commercial: { core: "rgba(211,241,255,0.95)", glow: "rgba(211,241,255,0.26)" },
+            sovereign: { core: "rgba(255,239,189,0.95)", glow: "rgba(255,239,189,0.24)" },
+            anchor: { core: "rgba(255,255,255,0.98)", glow: "rgba(255,255,255,0.32)" },
+            baseline: { core: "rgba(232,236,241,0.58)", glow: "rgba(226,238,248,0.08)" }
+          }[category];
+          const baseColor = colors.core;
+          const glowColor = colors.glow;
+          if (strategic) {
+            const previousPoint = project3D(displayState.previousCoords, displayState.previousAltitudeKm);
+            if (previousPoint.visible) {
+              trafficCtx.beginPath();
+              trafficCtx.strokeStyle = glowColor;
+              trafficCtx.lineWidth = 1.2;
+              trafficCtx.moveTo(previousPoint.x, previousPoint.y);
+              trafficCtx.lineTo(point.x, point.y);
+              trafficCtx.stroke();
+            }
+            trafficCtx.beginPath();
+            trafficCtx.fillStyle = glowColor;
+            trafficCtx.globalAlpha = 1;
+            trafficCtx.arc(point.x, point.y, 6.2, 0, Math.PI * 2);
+            trafficCtx.fill();
+            trafficCtx.beginPath();
+            trafficCtx.fillStyle = baseColor;
+            trafficCtx.arc(point.x, point.y, 2.4, 0, Math.PI * 2);
+            trafficCtx.fill();
+          } else {
+            trafficCtx.fillStyle = baseColor;
+            trafficCtx.fillRect(point.x - 0.8, point.y - 0.8, 1.6, 1.6);
+          }
+        });
+        trafficCtx.globalAlpha = 1;
+      }
+      const planeLabels = planeBands.map(band => ({
+        key: band.key,
+        altitudeKm: band.altitudeKm,
+        point: bestVisibleLabelPoint(band.feature.geometry.coordinates, band.altitudeKm)
+      })).filter(label => label.point);
+      layers.annotations.selectAll("text.plane-label").data(planeLabels, d => d.key).join("text")
+        .attr("class", "plane-label")
+        .attr("x", d => d.point.x + 8)
+        .attr("y", d => d.point.y - 4)
+        .text(d => `${Math.round(d.altitudeKm)} km`);
+      layers.markers.selectAll("circle.site-marker").data(LAUNCH_SITES, s => s.id).join("circle")
+        .attr("class", "site-marker").style("--site-color", s => s.color).attr("r", 7)
+        .attr("cx", s => projection(s.coords)?.[0] ?? -999).attr("cy", s => projection(s.coords)?.[1] ?? -999)
+        .style("opacity", s => visible(s.coords) ? 1 : .15).on("click", () => setSelected("sardinia"));
+      layers.labels.selectAll("text.site-label").data(LAUNCH_SITES, s => s.id).join("text")
+        .attr("class", "site-label").attr("x", s => (projection(s.coords)?.[0] ?? -999) + 14).attr("y", s => (projection(s.coords)?.[1] ?? -999) + 20)
+        .style("opacity", s => visible(s.coords) ? .9 : 0).text(s => s.id === "sardinia" ? "SARDINIA RANGE · OBJECTIVE 2030" : s.name.split(" ")[0].toUpperCase());
+    }
+
+    function copyText(text, message) {
+      const fallbackCopy = () => { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); };
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => copyStatus.textContent = message).catch(() => { fallbackCopy(); copyStatus.textContent = message; });
+      else { fallbackCopy(); copyStatus.textContent = message; }
+    }
+    document.getElementById("copyData").addEventListener("click", () => copyText(JSON.stringify(DATA_EXPORT, null, 2), "Copied Sardinia dataset JSON."));
+    document.getElementById("copyEmbed").addEventListener("click", () => {
+      const embedSrc = ATLAS_CONFIG.embedSrc || "/modules/sardinia-range-atlas/index.html";
+      const embedTitle = ATLAS_CONFIG.embedTitle || "Sardinia Range Atlas";
+      copyText(`<iframe src="${embedSrc}" title="${embedTitle}" style="width:100%;height:min(78vh,960px);border:0;border-radius:20px;background:#05090d"></iframe>`, "Copied responsive iframe snippet for production embedding.");
+    });
+    document.getElementById("resetView").addEventListener("click", () => { projection.rotate([-9.4333, -39.6, 0]); selected = "sardinia"; viewMode = "facts"; spinning = false; velocityLon = 0; velocityLat = 0; velocityRoll = 0; setZoomFactor(1); document.getElementById("toggleSpin").textContent = "Free spin"; updateViewButtons(); renderSiteList(); renderDetails(); draw(); });
+    document.getElementById("zoomIn").addEventListener("click", () => { setZoomFactor(zoomFactor * 1.12); });
+    document.getElementById("zoomOut").addEventListener("click", () => { setZoomFactor(zoomFactor / 1.12); });
+    document.querySelectorAll("#trafficModes button").forEach(button => {
+      button.addEventListener("click", () => setTrafficTimeMode(button.dataset.trafficMode));
+    });
+    document.getElementById("trafficToggle").addEventListener("click", async (event) => {
+      if (trafficEnabled) {
+        trafficEnabled = false;
+        stopTrafficRefresh();
+        trafficStatus = "Traffic off. Enable it to load public orbital traffic from current CelesTrak groups.";
+        event.target.textContent = "Live traffic";
+        layers.trafficPlanes.selectAll("path.traffic-plane").remove();
+        trafficCtx.clearRect(0, 0, shell.getBoundingClientRect().width, shell.getBoundingClientRect().height);
+        renderDetails();
+        draw();
+        return;
+      }
+      event.target.textContent = "Loading...";
+      trafficEnabled = true;
+      ensureTrafficRefresh();
+      await loadTraffic();
+      event.target.textContent = "Hide traffic";
+      renderDetails();
+      draw();
+    });
+    document.getElementById("toggleSpin").addEventListener("click", e => { spinning = !spinning; if (spinning && Math.abs(velocityLon) < 0.001) velocityLon = 0.0016; e.target.textContent = spinning ? "Stop spin" : "Free spin"; });
+    shell.addEventListener("wheel", event => { event.preventDefault(); setZoomFactor(zoomFactor * (event.deltaY < 0 ? 1.045 : 0.957)); }, { passive: false });
+    shell.addEventListener("keydown", event => {
+      if (event.key === "ArrowLeft") { event.preventDefault(); yawGlobe(-8); }
+      if (event.key === "ArrowRight") { event.preventDefault(); yawGlobe(8); }
+      if (event.key === "ArrowUp") { event.preventDefault(); pitchGlobe(8); }
+      if (event.key === "ArrowDown") { event.preventDefault(); pitchGlobe(-8); }
+    });
+    svg.call(d3.drag()
+      .on("start", event => {
+        dragging = true;
+        spinning = true;
+        lastDragTime = performance.now();
+        document.getElementById("toggleSpin").textContent = "Stop spin";
+        dragStart = { x: event.x, y: event.y, rotation: projection.rotate() };
+      })
+      .on("drag", event => {
+        if (!dragStart) return;
+        const now = performance.now();
+        const elapsed = Math.max(16, now - lastDragTime);
+        lastDragTime = now;
+        const dx = event.x - dragStart.x;
+        const dy = event.y - dragStart.y;
+        const sensitivity = 0.16 / Math.max(1, zoomFactor);
+        const currentRotation = projection.rotate();
+        const yaw = dragStart.rotation[0] + dx * sensitivity;
+        const pitch = clamp(dragStart.rotation[1] - dy * sensitivity, -89, 89);
+        const r1 = [yaw, pitch, dragStart.rotation[2]];
+        velocityLon = (r1[0] - currentRotation[0]) / elapsed;
+        velocityLat = (r1[1] - currentRotation[1]) / elapsed;
+        velocityRoll = 0;
+        projection.rotate(r1);
+        draw();
+      })
+      .on("end", () => { dragging = false; dragStart = null; }));
+    function yawGlobe(delta) {
+      const r = projection.rotate();
+      projection.rotate([r[0] + delta, r[1], r[2]]);
+      draw();
+    }
+    function pitchGlobe(delta) {
+      const r = projection.rotate();
+      projection.rotate([r[0], clamp(r[1] + delta, -89, 89), r[2]]);
+      draw();
+    }
+    function animate() {
+      const now = Date.now(), dt = now - lastTime;
+      lastTime = now;
+      if (spinning && !dragging) {
+        const idle = 0;
+        velocityLon += (idle - velocityLon) * 0.018;
+        velocityLat += (0 - velocityLat) * 0.018;
+        velocityRoll += (0 - velocityRoll) * 0.018;
+        const r = projection.rotate();
+        projection.rotate([r[0] + velocityLon * dt, r[1] + velocityLat * dt, r[2] + velocityRoll * dt]);
+        if (Math.abs(velocityLon) < 0.00008 && Math.abs(velocityLat) < 0.00008 && Math.abs(velocityRoll) < 0.00008) {
+          spinning = false;
+          velocityLon = 0;
+          velocityLat = 0;
+          velocityRoll = 0;
+          document.getElementById("toggleSpin").textContent = "Free spin";
+        }
+        draw();
+      }
+      if (trafficEnabled) {
+        updateTrafficMotion(now);
+      }
+      requestAnimationFrame(animate);
+    }
+    async function loadTraffic() {
+      buildFallbackTraffic();
+      trafficStatus = "Loading live public traffic. Showing a cached local snapshot until current group feeds return.";
+      updateHudReadouts();
+      summarizeTraffic();
+      draw();
+      if (!window.satellite) {
+        trafficStatus = "satellite.js unavailable. Showing the local propagated public-traffic snapshot.";
+        return;
+      }
+      try {
+        const cached = JSON.parse(localStorage.getItem(TRAFFIC_CACHE_KEY) || "null");
+        const freshEnough = cached && (Date.now() - cached.timestamp < TRAFFIC_CACHE_MS) && Array.isArray(cached.entries);
+        const trafficPayload = freshEnough ? { entries: cached.entries, source: cached.source || "snapshot" } : await fetchTrafficEntries();
+        if (!freshEnough) {
+          localStorage.setItem(TRAFFIC_CACHE_KEY, JSON.stringify({ timestamp: Date.now(), entries: trafficPayload.entries, source: trafficPayload.source }));
+        }
+        const now = new Date();
+        hydrateTraffic(trafficPayload.entries, now);
+        trafficLiveMode = trafficPayload.source === "live";
+        trafficStatus = `${trafficPayload.source === "live" ? "Live" : "Snapshot"} active catalog: ${trafficObjects.length} propagated satellites with highlighted commercial and sovereign families, refreshed on a 20-minute cadence and cached for up to 30 minutes.`;
+      } catch (error) {
+        trafficStatus = `Live CelesTrak unavailable (${String(error.message).replace(/\s+/g, " ").trim().slice(0, 180)}). Showing the local propagated traffic snapshot instead.`;
+      }
+      summarizeTraffic();
+      renderDetails();
+    }
+    function ensureTrafficRefresh() {
+      if (trafficRefreshTimer) return;
+      trafficRefreshTimer = window.setInterval(() => {
+        if (!trafficEnabled) return;
+        loadTraffic().catch(() => {});
+      }, TRAFFIC_REFRESH_MS);
+    }
+    function stopTrafficRefresh() {
+      if (!trafficRefreshTimer) return;
+      clearInterval(trafficRefreshTimer);
+      trafficRefreshTimer = null;
+    }
+    async function fetchTrafficEntries() {
+      const looksLikeTle = text => /(?:^|\n)1 \d/.test(text) && /(?:^|\n)2 \d/.test(text);
+      const fetchGroup = async group => {
+        if (location.protocol !== "file:") {
+          try {
+            const response = await fetch(`./traffic-cache/${encodeURIComponent(group.key)}.tle`, { cache: "no-store" });
+            if (response.ok) {
+              const snapshotBody = await response.text();
+              if (looksLikeTle(snapshotBody)) return { group, body: snapshotBody, source: "snapshot" };
+            }
+          } catch {}
+        }
+        const liveResponse = await fetch(`https://celestrak.org/NORAD/elements/gp.php?GROUP=${encodeURIComponent(group.key)}&FORMAT=TLE`, { cache: "no-store" });
+        const body = await liveResponse.text();
+        if (!liveResponse.ok) throw new Error(`${group.key}: ${body.trim() || liveResponse.status}`);
+        return { group, body, source: "live" };
+      };
+      const requests = TRAFFIC_GROUPS.map(group => fetchGroup(group));
+      const settled = await Promise.allSettled(requests);
+      const entriesBySatnum = new Map();
+      let sawLive = false;
+      settled.forEach(result => {
+        if (result.status !== "fulfilled") return;
+        const { group, body, source } = result.value;
+        if (source === "live") sawLive = true;
+        const lines = body.trim().split(/\r?\n/);
+        for (let i = 0; i < lines.length - 2; i += 3) {
+          const name = lines[i]?.trim();
+          const line1 = lines[i + 1]?.trim();
+          const line2 = lines[i + 2]?.trim();
+          if (!name || !line1?.startsWith("1 ") || !line2?.startsWith("2 ")) continue;
+          const satnum = line1.slice(2, 7).trim();
+          if (!satnum) continue;
+          const entry = entriesBySatnum.get(satnum) || {
+            satnum,
+            name,
+            line1,
+            line2,
+            groupLabel: "Active Catalog",
+            color: TRAFFIC_LOOKUP.get("Active Catalog")?.color || "#d9dde3",
+            strategicGroups: []
+          };
+          entry.name = name;
+          entry.line1 = line1;
+          entry.line2 = line2;
+          if (!group.catalog) {
+            if (group.strategic && !entry.strategicGroups.includes(group.label)) entry.strategicGroups.push(group.label);
+            if (group.strategic && entry.groupLabel === "Active Catalog") {
+              entry.groupLabel = group.label;
+              entry.color = group.color;
+            }
+          }
+          entriesBySatnum.set(satnum, entry);
+        }
+      });
+      const entries = [...entriesBySatnum.values()];
+      if (!entries.length) throw new Error("no public group data returned");
+      return { entries, source: sawLive ? "live" : "snapshot" };
+    }
+    function hydrateTraffic(entries, now = new Date()) {
+      const gmst = satellite.gstime(now);
+      const points = [];
+      const planeBuckets = new Map();
+      const planeCounts = new Map();
+      entries.forEach((entry, index) => {
+        const orbital = parseLine2Plane(entry.line2);
+        if (!orbital) return;
+        const satrec = satellite.twoline2satrec(entry.line1, entry.line2);
+        const pv = satellite.propagate(satrec, now);
+        if (!pv.position) return;
+        const gd = satellite.eciToGeodetic(pv.position, gmst);
+        const lat = satellite.degreesLat(gd.latitude);
+        const lon = satellite.degreesLong(gd.longitude);
+        const altitudeKm = gd.height;
+        if (!Number.isFinite(lat) || !Number.isFinite(lon) || altitudeKm < 120 || altitudeKm > 45000) return;
+        const planeId = planeIdFor(orbital, altitudeKm);
+        planeCounts.set(planeId, (planeCounts.get(planeId) || 0) + 1);
+        if (!planeBuckets.has(planeId)) planeBuckets.set(planeId, { ...orbital, altitudeKm, feature: orbitPlaneFromElements(orbital), groupLabel: entry.groupLabel });
+        else if (entry.groupLabel !== "Active Catalog" && planeBuckets.get(planeId).groupLabel === "Active Catalog") {
+          planeBuckets.get(planeId).groupLabel = entry.groupLabel;
+        }
+        points.push({
+          id: `${entry.satnum}-${index}`,
+          name: entry.name,
+          coords: [lon, lat],
+          prevCoords: [lon, lat],
+          altitudeKm,
+          prevAltitudeKm: altitudeKm,
+          inclination: orbital.inclination,
+          planeId,
+          satrec,
+          color: entry.color,
+          groupLabel: entry.groupLabel,
+          strategicGroups: entry.strategicGroups || []
+        });
+      });
+      trafficObjects = points;
+      prioritizeTrafficForSelectedSite();
+      trafficPlanes = [...planeBuckets.entries()]
+        .map(([id, orbital]) => ({ id, ...orbital, count: planeCounts.get(id) || 0 }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 22);
+      if (!points.some(item => item.inclination >= 52 && item.inclination <= 54 && item.altitudeKm >= 450 && item.altitudeKm <= 650)) {
+        const fallbackPlane = { id: "signature-starlink", inclination: 53.1, raan: 24, altitudeKm: 550, feature: orbitPlaneFromElements({ inclination: 53.1, raan: 24 }), count: 24 };
+        trafficPlanes.push(fallbackPlane);
+        const coords = fallbackPlane.feature.geometry.coordinates;
+        [0, 18, 36, 54, 72, 90].forEach((offset, index) => points.push({
+          id: `${fallbackPlane.id}-${index}`,
+          name: `SIGNATURE STARLINK ${index + 1}`,
+          coords: coords[offset % coords.length],
+          prevCoords: coords[offset % coords.length],
+          altitudeKm: fallbackPlane.altitudeKm,
+          prevAltitudeKm: fallbackPlane.altitudeKm,
+          inclination: fallbackPlane.inclination,
+          planeId: fallbackPlane.id,
+          phase: (offset % coords.length) / coords.length,
+          speed: orbitalSpeedDegPerMs(fallbackPlane.altitudeKm),
+          satrec: null,
+          color: "#ffd36a",
+          groupLabel: "Signature"
+        }));
+      }
+      lastTrafficDraw = 0;
+    }
+    function parseLine2Plane(line2) {
+      const inc = Number(line2.slice(8, 16));
+      const raan = Number(line2.slice(17, 25));
+      if (!Number.isFinite(inc) || !Number.isFinite(raan)) return null;
+      return { inclination: inc, raan };
+    }
+    function orbitalSpeedDegPerMs(altitudeKm) {
+      const mu = 398600.4418;
+      const radius = 6371 + altitudeKm;
+      const periodSeconds = 2 * Math.PI * Math.sqrt((radius ** 3) / mu);
+      return 360 / (periodSeconds * 1000);
+    }
+    function planeIdFor(orbital, altitudeKm = 550) {
+      return `i${Math.round(orbital.inclination / 2) * 2}-r${Math.round(orbital.raan / 20) * 20}-a${Math.round(altitudeKm / 100) * 100}`;
+    }
+    function orbitPlaneFromElements({ inclination, raan }) {
+      const coords = [];
+      const gmstDeg = (window.satellite ? satellite.gstime(new Date()) * 180 / Math.PI : 0);
+      const inc = inclination * Math.PI / 180;
+      const node = (raan - gmstDeg) * Math.PI / 180;
+      const cosI = Math.cos(inc), sinI = Math.sin(inc), cosO = Math.cos(node), sinO = Math.sin(node);
+      for (let u = 0; u <= 360; u += 3) {
+        const a = u * Math.PI / 180;
+        const x = Math.cos(a) * cosO - Math.sin(a) * cosI * sinO;
+        const y = Math.cos(a) * sinO + Math.sin(a) * cosI * cosO;
+        const z = Math.sin(a) * sinI;
+        coords.push([Math.atan2(y, x) * 180 / Math.PI, Math.asin(z) * 180 / Math.PI]);
+      }
+      return { type: "Feature", geometry: { type: "LineString", coordinates: coords }, properties: { inclination, raan } };
+    }
+    function updateTrafficMotion(timestampMs) {
+      const intervalMs = trafficPropagationIntervalMs();
+      if (timestampMs - lastTrafficPropagate < intervalMs) return;
+      const dt = Math.max(0, timestampMs - lastTrafficPropagate || intervalMs);
+      lastTrafficPropagate = timestampMs;
+      const now = trafficSimulationDate(timestampMs);
+      const gmst = satellite.gstime(now);
+      trafficObjects.forEach(item => {
+        item.prevCoords = item.coords ? [...item.coords] : item.prevCoords;
+        item.prevAltitudeKm = Number.isFinite(item.altitudeKm) ? item.altitudeKm : item.prevAltitudeKm;
+        if (item.satrec) {
+          const pv = satellite.propagate(item.satrec, now);
+          if (!pv.position) return;
+          const gd = satellite.eciToGeodetic(pv.position, gmst);
+          const lat = satellite.degreesLat(gd.latitude);
+          const lon = satellite.degreesLong(gd.longitude);
+          if (Number.isFinite(lat) && Number.isFinite(lon)) {
+            item.coords = [lon, lat];
+            item.altitudeKm = gd.height;
+          }
+        } else {
+          const plane = trafficPlanes.find(candidate => candidate.id === item.planeId);
+          if (!plane) return;
+          item.phase = (item.phase + item.speed * dt / 360) % 1;
+          const coords = plane.feature.geometry.coordinates;
+          item.coords = coords[Math.floor(item.phase * (coords.length - 1)) % coords.length];
+        }
+      });
+      lastTrafficDraw = 0;
+      draw();
+    }
+    function buildFallbackTraffic() {
+      trafficPlanes = [
+        { id: "sample-iss", inclination: 51.6, raan: 96, altitudeKm: 420, feature: orbitPlaneFromElements({ inclination: 51.6, raan: 96 }) },
+        { id: "sample-crew", inclination: 51.6, raan: 140, altitudeKm: 410, feature: orbitPlaneFromElements({ inclination: 51.6, raan: 140 }) },
+        { id: "sample-starlink-a", inclination: 53.0, raan: 12, altitudeKm: 540, feature: orbitPlaneFromElements({ inclination: 53.0, raan: 12 }) },
+        { id: "sample-starlink-b", inclination: 53.0, raan: 84, altitudeKm: 540, feature: orbitPlaneFromElements({ inclination: 53.0, raan: 84 }) },
+        { id: "sample-starlink-c", inclination: 53.2, raan: 168, altitudeKm: 550, feature: orbitPlaneFromElements({ inclination: 53.2, raan: 168 }) },
+        { id: "sample-mid", inclination: 63.4, raan: 240, altitudeKm: 720, feature: orbitPlaneFromElements({ inclination: 63.4, raan: 240 }) },
+        { id: "sample-polar", inclination: 88.0, raan: 150, altitudeKm: 650, feature: orbitPlaneFromElements({ inclination: 88.0, raan: 150 }) },
+        { id: "sample-oneweb", inclination: 87.9, raan: 212, altitudeKm: 1200, feature: orbitPlaneFromElements({ inclination: 87.9, raan: 212 }) },
+        { id: "sample-sso-a", inclination: 97.6, raan: 18, altitudeKm: 600, feature: orbitPlaneFromElements({ inclination: 97.6, raan: 18 }) },
+        { id: "sample-sso-b", inclination: 98.4, raan: 302, altitudeKm: 690, feature: orbitPlaneFromElements({ inclination: 98.4, raan: 302 }) }
+      ];
+      trafficObjects = trafficPlanes.flatMap((plane, planeIndex) => {
+        const coords = plane.feature.geometry.coordinates;
+        return [0, 10, 20, 30, 40, 50, 60, 70].map((offset, index) => ({
+          id: `${plane.id}-${index}`,
+          name: `${plane.id.toUpperCase()} SAMPLE ${index + 1}`,
+          coords: coords[(offset + planeIndex * 9) % coords.length],
+          prevCoords: coords[(offset + planeIndex * 9) % coords.length],
+          altitudeKm: plane.altitudeKm,
+          prevAltitudeKm: plane.altitudeKm,
+          inclination: plane.inclination,
+          planeId: plane.id,
+          phase: ((offset + planeIndex * 9) % coords.length) / coords.length,
+          speed: orbitalSpeedDegPerMs(plane.altitudeKm),
+          satrec: null,
+          color: "#c8f6ff",
+          groupLabel: "Fallback"
+        }));
+      });
+      trafficLiveMode = false;
+      summarizeTraffic();
+    }
+    async function loadWorld() {
+      try {
+        if (!window.d3 || !window.topojson) throw new Error("D3 or TopoJSON unavailable");
+        const atlas = await d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json");
+        world = topojson.feature(atlas, atlas.objects.countries);
+        buildLandDots();
+      } catch (e) { fallback.classList.add("visible"); }
+      projection.rotate([-9.4333, -39.6, 0]);
+      renderSiteList();
+      renderDetails();
+      resize();
+      animate();
+      updateTrafficModeButtons();
+      ensureTrafficRefresh();
+      loadTraffic().then(() => {
+        document.getElementById("trafficToggle").textContent = "Hide traffic";
+        renderDetails();
+        draw();
+      }).catch(() => {
+        document.getElementById("trafficToggle").textContent = "Hide traffic";
+        renderDetails();
+        draw();
+      });
+    }
+    window.addEventListener("resize", resize);
+    loadWorld();
+  </script>
+</body>
+</html>
