@@ -50,6 +50,22 @@ function initCloudReveal() {
 
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Mobile / touch: per user feedback the page lags during scroll on phones.
+  // The cloud-reveal engine is one of several scroll-bound passes and the
+  // cheapest one to drop without losing visual weight (sections still
+  // appear, just without the gentle edge fade). Skip on phone-class
+  // viewports + touch-primary devices so iOS/Android stay buttery on
+  // scroll. Desktop keeps the effect.
+  const isTouch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+  const isNarrow = window.innerWidth < 900;
+  if (isTouch || isNarrow) {
+    // Mark the body so CSS can drop the .reveal-cloud baseline (which
+    // sets --co default and a transition) — we want fully opaque static
+    // content on mobile.
+    document.documentElement.classList.add("no-reveal");
+    return;
+  }
+
   // Selector list — kept narrow so the page doesn't feel uniformly busy.
   // We animate the BAND wrappers themselves (one drift per section) rather
   // than every container/row inside them. Subpage heads and explicit Reveals
@@ -166,15 +182,14 @@ function initPointerGravity() {
 
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce) return;
-  // Note: we used to early-return on (hover: none) — i.e. all touch devices
-  // got zero cursor reactivity, which made the mobile page feel inert and
-  // disconnected from the rest of the brand. We now drive the same field
-  // from touchmove on phones/tablets: the user's fingertip becomes the
-  // cursor, the same letter-pull / image-lean effect plays under it, and
-  // the field gracefully falls back to "no force" when the finger lifts.
-  // This is what the comment in the brief means by "cursor effect maintained
-  // as the finger passes over the text". Implementation is in onMove/onLeave
-  // below — they accept either a PointerEvent or a Touch object.
+  // Mobile / touch devices: the user feedback was that finger-driven
+  // gravity didn't feel right and made the page lag during scroll. So we
+  // now skip the engine entirely on phone-class viewports + touch-primary
+  // devices and let the page render fully static there. Desktop (mouse +
+  // hover capable) keeps the field; the toggle in the header still works.
+  const isTouch = window.matchMedia("(hover: none), (pointer: coarse)").matches;
+  const isNarrow = window.innerWidth < 900;
+  if (isTouch || isNarrow) return;
 
   // Per-mode rule list. First match wins; selector order determines role.
   // Rules target generic HTML structure so ANY new section or component
@@ -411,22 +426,9 @@ function initPointerGravity() {
     if (raf == null) raf = requestAnimationFrame(tick);
   };
 
-  // Touch handler — mirrors onMove using the first touch point, so a finger
-  // dragging across the page produces the same letter-pull / lean field a
-  // mouse cursor would. We don't preventDefault (scrolling must still work),
-  // and we don't stash the active touch — pulling the latest touch from
-  // each event is enough for a single-pointer field.
-  const onTouch = (e) => {
-    if (typeof window !== "undefined" && window.__pgEnabled === false) return;
-    const t = e.touches && e.touches[0];
-    if (!t) return;
-    const vw = window.innerWidth || 1;
-    const vh = window.innerHeight || 1;
-    cx = (t.clientX - vw / 2) / (vw / 2);
-    cy = (t.clientY - vh / 2) / (vh / 2);
-    active = true;
-    if (raf == null) raf = requestAnimationFrame(tick);
-  };
+  // Touch handler removed — mobile is now fully static (per user feedback:
+  // finger-driven gravity caused scroll lag and didn't feel right). The
+  // engine itself is gated above so this code path is desktop-only.
 
   const onLeave = () => {
     cx = 0; cy = 0; active = true;
@@ -509,13 +511,6 @@ function initPointerGravity() {
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("pointerleave", onLeave, { passive: true });
   window.addEventListener("blur", onLeave);
-  // Touch parity — finger drag drives the same field. touchstart so the
-  // first finger-down already nudges; touchmove for live tracking; end +
-  // cancel to relax back to centre when the finger lifts.
-  window.addEventListener("touchstart", onTouch, { passive: true });
-  window.addEventListener("touchmove",  onTouch, { passive: true });
-  window.addEventListener("touchend",   onLeave, { passive: true });
-  window.addEventListener("touchcancel", onLeave, { passive: true });
 
   /* ── Public enable/disable hook ──
      The site exposes a "Motion" toggle (header + footer) so visitors can
@@ -691,14 +686,9 @@ function Header() {
           <span>Partner with OLM</span>
         </a>
       </nav>
-      {/* Mobile-only motion switch — surfaced INSIDE the header but next to
-          the hamburger so visitors on phones can still toggle the cursor-
-          gravity field (the desktop copy of <MotionToggle/> is hidden via
-          CSS below 1040px to fit the Partner CTA). Wrapped in a class the
-          mobile media query opts in; on desktop it stays hidden. */}
-      <div className="motion-toggle-mobile" data-no-gravity>
-        <MotionToggle variant="header" />
-      </div>
+      {/* Mobile-only motion switch — REMOVED per feedback: page is fully
+          static on mobile so the toggle has nothing to control. The
+          desktop copy lives in <nav> above. */}
       {/* Mobile menu toggle — only visible at ≤860px via CSS. Three-line icon
           drawn with two pseudo-elements + the button's own border to keep DOM
           minimal and to inherit the same stroke colour as the rest of the
@@ -718,13 +708,74 @@ function Header() {
           same atmospheric language as the rest of the site — a soft sky/dawn
           gradient backdrop, animated underline accent under each link as a
           callback to the cursor-gravity field, and a low orbital marker tucked
-          in the corner so it never reads as "stock chrome". */}
+          in the corner so it never reads as "stock chrome".
+
+          Behaviour: dedicated close button in the top-right + horizontal
+          swipe-right gesture (handled below via touchstart/touchmove on the
+          drawer itself) so the user can dismiss the panel either way. */}
       <div
         id="mobile-nav-drawer"
         className={"mobile-nav-drawer" + (menuOpen ? " open" : "")}
         role="dialog"
         aria-modal="true"
-        aria-label="Site navigation">
+        aria-label="Site navigation"
+        ref={(node) => {
+          // Wire up swipe-to-close once per node. Using a ref callback
+          // keeps state local to this DOM node and avoids React effects
+          // for what's a leaf interaction.
+          if (!node || node.__swipeWired) return;
+          node.__swipeWired = true;
+          let sx = 0, sy = 0, dx = 0, dy = 0, tracking = false;
+          node.addEventListener("touchstart", (e) => {
+            const t = e.touches[0];
+            sx = t.clientX; sy = t.clientY; dx = 0; dy = 0;
+            tracking = true;
+            node.style.transition = "none";
+          }, { passive: true });
+          node.addEventListener("touchmove", (e) => {
+            if (!tracking) return;
+            const t = e.touches[0];
+            dx = t.clientX - sx; dy = t.clientY - sy;
+            // Only follow horizontal swipes; if the user is scrolling
+            // vertically inside the drawer, abandon swipe-tracking and
+            // restore the default transition.
+            if (Math.abs(dy) > Math.abs(dx) + 8) {
+              tracking = false;
+              node.style.transition = "";
+              node.style.transform = "";
+              return;
+            }
+            if (dx > 0) {
+              node.style.transform = `translateX(${dx}px)`;
+            }
+          }, { passive: true });
+          const end = () => {
+            if (!tracking) { node.style.transition = ""; return; }
+            tracking = false;
+            node.style.transition = "";
+            node.style.transform = "";
+            // Threshold: 80px or 25% of drawer width — whichever smaller.
+            const threshold = Math.min(80, node.offsetWidth * 0.25);
+            if (dx > threshold) {
+              setMenuOpen(false);
+            }
+          };
+          node.addEventListener("touchend",  end, { passive: true });
+          node.addEventListener("touchcancel", end, { passive: true });
+        }}>
+        {/* Close button — sits top-right of the drawer, mirrors the
+            hamburger position so the dismiss target is exactly where the
+            user already looked. The hamburger itself ALSO toggles
+            closed (it stays in the header above the drawer), but feedback
+            was that it didn't always feel responsive on phones, so this
+            in-drawer dedicated control is the primary close affordance. */}
+        <button
+          type="button"
+          className="mobile-nav-close"
+          aria-label="Close menu"
+          onClick={() => setMenuOpen(false)}>
+          <span aria-hidden="true">×</span>
+        </button>
         {/* Decorative drawer header — small eyebrow + faint coordinate row,
             same vocabulary as the in-page eyebrows so the panel feels like
             it was designed for the brand, not bolted on. */}
@@ -747,12 +798,6 @@ function Header() {
            style={{ "--mn-i": nav.length }}>
           <span>Partner with OLM</span>
         </a>
-        {/* Mobile-only: surface the motion toggle inside the drawer too, so
-            visitors on phones can opt out of the cursor-gravity field with
-            the same ergonomics as desktop (header) and the footer. */}
-        <div className="mobile-nav-motion" data-no-gravity style={{ "--mn-i": nav.length + 1 }}>
-          <MotionToggle variant="footer" />
-        </div>
       </div>
       {/* Tap-out scrim — clicking outside the drawer closes it. */}
       {menuOpen && <div className="mobile-nav-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
@@ -1054,7 +1099,17 @@ function ContactDialog({ open, onClose }) {
     <div className="partner-scrim" onClick={onClose}>
       <div className="partner-dialog" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="partner-h">
         <button type="button" className="partner-close" onClick={onClose} aria-label="Close">×</button>
-        <a className="partner-lockup" href={homeHref} aria-label="OLM — Standardized. Scalable. Operational. (home)">
+          <a className="partner-lockup" href={homeHref} aria-label="OLM — Standardized. Scalable. Operational. (home — scroll to top)"
+             onClick={(e) => {
+               try {
+                 const a = e.currentTarget;
+                 const targetPath = new URL(a.href, location.href).pathname;
+                 if (targetPath === location.pathname) {
+                   e.preventDefault();
+                   window.scrollTo({ top: 0, behavior: "smooth" });
+                 }
+               } catch (_) {}
+             }}>
           <img src={logoSrc} alt="OLM" />
         </a>
 

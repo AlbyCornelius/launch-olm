@@ -503,8 +503,28 @@ function SiteFooter() {
           </div>
           {/* Brand column — clickable OLM mark pinned to the bottom-right of
               the footer top-row, echoing the header lockup and giving users
-              a clear way back to home from the deepest point on the page. */}
-          <a className="footer-brand" href={homeHref} aria-label="OLM — Standardized. Scalable. Operational. (home)">
+              a clear way back to home from the deepest point on the page.
+              Behaviour: on the homepage we scroll-to-top in place; on any
+              subpage we navigate to the home and then scroll to its top.
+              Earlier versions left this as a plain <a> with the wrong href
+              level so it appeared dead — the inline onClick now handles
+              both cases explicitly. */}
+          <a className="footer-brand" href={homeHref}
+             aria-label="OLM — Standardized. Scalable. Operational. (home — scroll to top)"
+             onClick={(e) => {
+               // If the homeHref resolves to the page we're already on
+               // (compare pathname), prevent navigation and scroll back to
+               // the top of the document instead. The href stays correct
+               // for right-click / open-in-new-tab and for non-JS users.
+               try {
+                 const a = e.currentTarget;
+                 const targetPath = new URL(a.href, location.href).pathname;
+                 if (targetPath === location.pathname) {
+                   e.preventDefault();
+                   window.scrollTo({ top: 0, behavior: "smooth" });
+                 }
+               } catch (_) {}
+             }}>
             <img src={iconPath("logo_secondary_white_notagline.png")} alt="OLM" />
           </a>
         </div>

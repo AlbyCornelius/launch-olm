@@ -138,6 +138,28 @@
   @media (max-width: 760px) {
     .alt-row { grid-template-columns: 1fr; gap: 14px; }
     .alt-row-guide { display: none; }
+
+    /* Mobile vehicle sizing pass — feedback was that vehicles were
+       rendered too large and that the suborbital balloon overlapped
+       the spaceplane in the multi-image row. Two targeted fixes:
+        1. Cap every vehicle smaller across the board.
+        2. Hide the balloon entirely on phones — the spaceplane is the
+           hero of the suborbital row and the balloon clutter wasn't
+           adding context at this scale. The image stays in the DOM
+           for desktop/tablet and screen-reader alt text. */
+    .alt-row-art img,
+    .alt-row-art-multi img,
+    .alt-row-img,
+    .alt-row-img-multi {
+      max-width: min(56vw, 200px) !important;
+      max-height: 110px !important;
+    }
+    /* Hide the balloon on phones — selector matches both relative paths
+       used across the project (.. and assets-rooted). */
+    .alt-row-art img[src*="balloon"],
+    .alt-row-art-multi img[src*="balloon"] {
+      display: none !important;
+    }
   }
 
   /* Sounding rocket — climbing toward the altitude band section as if

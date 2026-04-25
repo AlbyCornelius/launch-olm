@@ -838,6 +838,34 @@ hr.rule.on-light { border-top-color: rgba(10,10,10,0.14); }
   border-top: 1px solid rgba(255,255,255,0.14);
 }
 .thesis .frame .left p { font-size: 19px; line-height: 1.55; color: rgba(255,255,255,0.84); margin: 0 0 22px; text-wrap: pretty; }
+/* Mobile readability — feedback: this paragraph was unreadable on phones.
+   Two fixes: lift contrast (was 0.84 → 0.94 white) and bump the size a
+   touch since the band is the dense one. The italic "layer." emphasis
+   keeps its full-white tone via the inline style above. */
+@media (max-width: 720px) {
+  .thesis .frame .left p {
+    font-size: 16.5px; line-height: 1.6;
+    color: rgba(255,255,255,0.94);
+    margin-bottom: 18px;
+  }
+  .thesis .frame .right .v {
+    color: rgba(255,255,255,0.96);
+  }
+  .thesis .frame .right .k {
+    color: rgba(255,255,255,0.7);
+  }
+  /* Thesis title was set inline with whiteSpace:nowrap + clamp font-size.
+     On a 380px viewport "A platform business for Europe's next aerospace
+     decade." can't fit on one line — it just clips off-screen. Override
+     the inline whiteSpace + font-size here so the title wraps and shrinks
+     naturally on phones. */
+  .thesis .h2[style] {
+    white-space: normal !important;
+    font-size: clamp(22px, 6.4vw, 30px) !important;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+}
 .thesis .frame .right {
   padding: 28px; border: 1px solid rgba(255,255,255,0.14); border-radius: 2px;
   background: rgba(255,255,255,0.02);
@@ -2402,14 +2430,42 @@ main.subpage { padding-top: 120px; }
   .rm-node.is-hover .rm-node-dot,
   .rm-node.is-open  .rm-node-dot { transform: none; }
   .rm-node:active .rm-node-dot   { transform: scale(0.94); }
-  .rm-node-label {
+  .rm-node-label,
+  .rm-node-meta {
     position: static; transform: none;
     grid-column: 2; grid-row: 1;
     align-items: flex-start; text-align: left;
     width: auto; max-width: none;
     opacity: 1;                /* always visible on mobile */
     padding-top: 4px;
+    /* Stack the inner spans (year / title / sub for top-meta;
+       partner / role for bottom-meta) as a vertical block. */
+    display: flex; flex-direction: column; gap: 4px;
   }
+  /* Place the bottom-meta below the top-meta in a single column on the
+     right of the dot. */
+  .rm-node-meta-top { grid-column: 2; grid-row: 1; }
+  .rm-node-meta-bot {
+    grid-column: 2; grid-row: 2;
+    margin-top: 8px; padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .rm-node {
+    grid-template-rows: auto auto;   /* now needs two rows */
+  }
+  .rm-node-year {
+    font-family: var(--olm-font-mono, ui-monospace, monospace);
+    font-size: 10px; letter-spacing: 0.28em;
+    color: rgba(255,255,255,0.6);
+  }
+  .rm-node-title { font-size: 15px; line-height: 1.3; color: #fff; }
+  .rm-node-sub,
+  .rm-node-partner,
+  .rm-node-role {
+    font-size: 12px; line-height: 1.45;
+    color: rgba(255,255,255,0.7);
+  }
+  .rm-node-partner { color: rgba(255,255,255,0.92); }
   .rm-node-title { white-space: normal; }
   .rm-node-tether { display: none; }
 
@@ -2969,11 +3025,12 @@ main.subpage { padding-top: 120px; }
 @media (max-width: 1100px) {
   .motion-toggle-header .motion-switch-label { display: none; }
 }
-@media (max-width: 1040px) {
-  /* Below ~1040px the header nav + Partner CTA need every horizontal pixel —
-     the toggle was squeezing "Partner with OLM" into a vertical letter
-     stack. Hide the header copy of the switch early; the footer one still
-     covers the user from this width down. */
+@media (max-width: 860px) {
+  /* On phone-class viewports the page is fully static (no cursor gravity,
+     no cloud-reveal) so the toggle has nothing to control — hide it. The
+     header copy stays visible on tablet + desktop down to the mobile
+     breakpoint, satisfying "motion button in the header always" on the
+     viewports where motion actually runs. */
   .motion-toggle-header { display: none; }
 }
 @media (max-width: 720px) {
@@ -3073,7 +3130,8 @@ html, body { overflow-x: clip; }
   }
   /* Reset the absolute positioning + bleed transforms applied inline by
      sections.jsx for desktop. On mobile every vehicle render becomes a
-     normal centered image inside its row's stage. */
+     normal centered image inside its row's stage. Sizes intentionally
+     conservative — feedback was vehicles were "too big" on phones. */
   .alt-row-art img,
   .alt-row-art-multi img,
   .alt-row-img,
@@ -3085,9 +3143,16 @@ html, body { overflow-x: clip; }
     margin: 0 auto !important;
     display: block;
     width: auto !important;
-    max-width: min(72vw, 280px) !important;
+    max-width: min(56vw, 200px) !important;
     height: auto !important;
-    max-height: 140px !important;
+    max-height: 110px !important;
+  }
+  /* Hide balloon (vehicles/balloon.png) on phones — overlapped the
+     suborbital jet at this scale and didn't add context. */
+  .alt-row-art img[src*="balloon"],
+  .alt-row-art-multi img[src*="balloon"],
+  .alt-row-img[src*="balloon"] {
+    display: none !important;
   }
   /* Hero rocket on /services — also clamp so it doesn't spike out. */
   .services-hero-rocket-wrap { right: -40px; max-width: 60vw; }
@@ -3096,23 +3161,9 @@ html, body { overflow-x: clip; }
     height: auto !important;
   }
 
-  /* ── Mobile-only motion toggle (sits next to hamburger) ─────────
-     Desktop copy is hidden under 1040px to keep the Partner CTA
-     spelled out. On phones we surface a slim copy here so the page
-     never lacks the toggle. */
-  .motion-toggle-mobile {
-    display: inline-flex;
-    align-items: center;
-    margin-left: auto;
-    margin-right: 8px;
-  }
-  .motion-toggle-mobile .motion-toggle { margin: 0; }
-  .motion-toggle-mobile .motion-switch-label { display: none; }
-  /* The default header rule sets margin-left:auto on .nav-toggle so the
-     hamburger floats right; with the motion-toggle-mobile already taking
-     the auto, the hamburger now sits next to it. Drop the auto-push so
-     they sit as a pair on the right. */
-  .site-header .nav-toggle { margin-left: 0; }
+  .motion-toggle-mobile { display: none !important; }
+  .mobile-nav-motion    { display: none !important; }
+  .mobile-nav-drawer .mobile-nav-motion { display: none !important; }
 
   /* ── Polished mobile drawer ─────────────────────────────────────
      Replace the flat translucent panel with a soft dusk gradient that
@@ -3237,6 +3288,35 @@ html, body { overflow-x: clip; }
   .mobile-nav-list a:focus-visible::after { transform: scaleX(1); }
   .mobile-nav-list a:hover { padding-left: 12px; }
 
+  /* In-drawer close button — sits where the user already looked when
+     they tapped to open. Generous hit target (44×44 minimum), light
+     tap-feedback, mirrors the partner-dialog × style for consistency. */
+  .mobile-nav-close {
+    position: absolute;
+    top: 18px; right: 18px;
+    width: 44px; height: 44px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.14);
+    border-radius: 999px;
+    color: rgba(255,255,255,0.92);
+    font-size: 22px; line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 200ms ease, border-color 200ms ease,
+                transform 220ms cubic-bezier(.2,.9,.3,1.35);
+  }
+  .mobile-nav-close:active {
+    transform: scale(0.92);
+    background: rgba(255,255,255,0.12);
+  }
+  .mobile-nav-close span {
+    /* Slight visual tweak so the × character optically centres in the
+       circle (most fonts hang the glyph slightly low). */
+    transform: translateY(-1px);
+    font-weight: 300;
+  }
+
   .mobile-nav-list .mn-num {
     font-family: var(--olm-font-mono, ui-monospace, monospace);
     font-size: 11px; letter-spacing: 0.22em;
@@ -3287,166 +3367,10 @@ html, body { overflow-x: clip; }
    entirely — the desktop copy lives inside <nav> and is enough. */
 .motion-toggle-mobile { display: none; }
 
-/* ── Roadmap timeline — horizontal scroll-snap on mobile ──
-   The vertical stack the previous mobile rule produced was tall, broke
-   the page rhythm, and lost the sense of progression along an axis.
-   Replace it with a horizontal scroller that keeps each milestone as
-   its own card on a continuous rail, snaps to the nearest card, and
-   reads as a slidable timeline that respects the original metaphor. */
-@media (max-width: 860px) {
-  /* Re-stage the timeline as a horizontal track. Width is full-bleed
-     within the band so cards can scroll past the section edge without
-     being cut off awkwardly; the band's container padding still bounds
-     the heading + lead above. */
-  .rm-timeline {
-    /* Reset the desktop absolute geometry. */
-    height: auto;
-    margin: 24px 0 24px;
-    padding: 0;
+/* ── Roadmap timeline on mobile ──
+   Vertical layout (the original) is the right choice — feedback was the
+   horizontal scroll-snap version felt weird on phones. The vertical rule
+   lives earlier in this file (search "Mobile: collapse to a vertical
+   stack"); we intentionally do NOT override it here. */
 
-    /* Horizontal scroller. Each .rm-node becomes a snap target; the
-       rail line runs through the middle of each card; an inset shadow
-       on the left/right edge hints at scrollability. */
-    display: block;
-    position: relative;
-    overflow-x: auto;
-    overflow-y: visible;
-    scroll-snap-type: x mandatory;
-    scroll-padding-left: 24px;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-  }
-  .rm-timeline::-webkit-scrollbar { display: none; }
-  /* Soft fade on the right edge to communicate "more to scroll". */
-  .rm-timeline::after {
-    content: "";
-    position: sticky; right: 0; top: 0;
-    width: 36px; height: 100%;
-    background: linear-gradient(to left,
-      rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 100%);
-    pointer-events: none;
-    flex: 0 0 36px;
-  }
 
-  /* Reset rail to a horizontal line that lives behind the cards. We
-     re-introduce rail-fill / rail-head removed by the legacy mobile
-     rule because they're meaningful again on a horizontal axis. */
-  .rm-rail {
-    position: absolute;
-    left: 24px; right: 24px;
-    top: 38px;
-    transform: none;
-    width: auto; height: 1px;
-  }
-  .rm-rail-line {
-    width: 100%; height: 1px;
-    background: linear-gradient(to right,
-      rgba(255,255,255,0.10) 0%,
-      rgba(255,255,255,0.30) 8%,
-      rgba(255,255,255,0.30) 92%,
-      rgba(255,255,255,0.10) 100%);
-  }
-  .rm-rail-fill, .rm-rail-head { display: none; }
-  .rm-rail-cap {
-    width: 1px; height: 7px;
-    left: auto; top: -3px;
-  }
-  .rm-rail-cap-start { left: 0; top: -3px; }
-  .rm-rail-cap-end   { right: 0; left: auto; top: -3px; bottom: auto; }
-  .rm-rail-tick { display: none; }
-
-  /* Cards rail. Each .rm-node is a fixed-width card with the dot at
-     the top, label below; the rail line behind every card joins them
-     visually. Position is reset (no more % offsets on a horizontal
-     scroller). */
-  .rm-nodes {
-    position: static; inset: auto;
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(220px, 240px);
-    gap: 0;
-    padding: 0 24px 18px;
-    align-items: start;
-    width: max-content;
-    min-width: 100%;
-  }
-  .rm-node {
-    position: relative;
-    transform: none;
-    left: auto !important;
-    display: grid;
-    grid-template-rows: auto 1fr;
-    align-items: start;
-    height: auto;
-    margin: 0;
-    padding: 14px 12px 18px;
-    scroll-snap-align: start;
-    /* A faint card frame — no fill, just a subtle outline so each
-       milestone reads as its own slide while still being on the rail. */
-    border: 1px solid rgba(255,255,255,0.08);
-    border-radius: 2px;
-    background: linear-gradient(180deg,
-      rgba(255,255,255,0.02) 0%,
-      rgba(255,255,255,0) 60%);
-  }
-  .rm-node + .rm-node { margin-left: -1px; }   /* shared border */
-  .rm-node.is-accent {
-    border-color: rgba(230, 120, 80, 0.28);
-    background: linear-gradient(180deg,
-      rgba(230, 120, 80, 0.06) 0%,
-      rgba(230, 120, 80, 0) 70%);
-  }
-
-  /* Dot is at the top of each card, sitting on the rail. */
-  .rm-node-dot {
-    position: relative !important;
-    left: auto; top: auto;
-    transform: none !important;
-    width: 32px; height: 32px;
-    margin: 0 auto 14px;
-    grid-row: 1; grid-column: 1;
-  }
-  .rm-node.is-hover .rm-node-dot,
-  .rm-node.is-open  .rm-node-dot { transform: none !important; }
-  .rm-node:active .rm-node-dot   { transform: scale(0.94) !important; }
-
-  /* Labels stack vertically below the dot, centered, always visible. */
-  .rm-node-label,
-  .rm-node-meta {
-    position: relative !important;
-    transform: none !important;
-    left: auto; top: auto; bottom: auto;
-    display: flex; flex-direction: column; gap: 4px;
-    align-items: center; text-align: center;
-    width: auto; max-width: none;
-    opacity: 1;
-    padding: 0;
-  }
-  .rm-node-meta-top { order: 1; margin-bottom: 8px; }
-  .rm-node-meta-bot {
-    order: 2; padding-top: 10px;
-    border-top: 1px solid rgba(255,255,255,0.08);
-    margin-top: 4px;
-  }
-  .rm-node-title { white-space: normal; }
-  .rm-node-tether { display: none; }
-  .rm-node-year {
-    font-family: var(--olm-font-mono, ui-monospace, monospace);
-    font-size: 10px; letter-spacing: 0.28em;
-    color: rgba(255,255,255,0.6);
-  }
-  .rm-node-title { font-size: 14px; line-height: 1.3; }
-  .rm-node-sub,
-  .rm-node-partner,
-  .rm-node-role {
-    font-size: 12px; line-height: 1.45;
-    color: rgba(255,255,255,0.62);
-  }
-  .rm-node-partner { color: rgba(255,255,255,0.85); }
-
-  /* Tiny scrollability hint sits below the rail. */
-  .rm-timeline-static + .rm-hint,
-  .rm-timeline + .rm-hint {
-    margin-top: 4px;
-  }
-}
