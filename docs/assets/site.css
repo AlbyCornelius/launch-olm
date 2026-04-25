@@ -2980,3 +2980,473 @@ main.subpage { padding-top: 120px; }
   .site-footer .bottom .motion-toggle-footer { order: 3; }
   .motion-toggle-footer .motion-tip { right: auto; left: 0; }
 }
+
+/* =================================================================
+   Mobile fixes (phone-class viewports, ≤860px)
+   -----------------------------------------------------------------
+   Targeted set of overrides for issues surfaced in QA: hero overflow,
+   horizontal scrollbar / black gutter, services vehicle art breaking
+   out of frame, the roadmap timeline being unreadable as a vertical
+   stack, the mobile drawer feeling pale + generic, and the Motion
+   toggle being unreachable on phones (it lived next to the desktop
+   Partner CTA which is hidden under 1040px).
+
+   Reference name: this site's homepage is the "Standardized.
+   Scalable. Operational." page — that triplet is the name of the
+   hero, of the homepage, and of the brand voice; use it consistently
+   across copy, comments, and asset names.
+   ================================================================= */
+
+/* Kill the horizontal scrollbar that produced the "black gutter" on the
+   side of the hero on phones. The hero h1 was clamping at 54px and a
+   long word like "Multiplanetary" pushed past the 100vw frame; combined
+   with a couple of decorative absolutes (sat-field, moon) extending past
+   the right edge, the page reported a wider scrollWidth than viewport.
+   `overflow-x: clip` is the right primitive — it clips overflow without
+   creating a new positioning context the way `hidden` does. We pair it
+   with `overflow-y: visible` so sticky/scroll behaviour everywhere else
+   stays unchanged. */
+html, body { overflow-x: clip; }
+
+@media (max-width: 860px) {
+  /* ── Hero / display copy ─────────────────────────────────────────
+     "Making Europe multiplanetary." was overflowing the phone width
+     because the clamp's middle term (5.6vw) only kicks in below ~640px
+     of word width — at 380px viewport that's still ~22px / character
+     × 14 chars. Tighten the floor + middle term, allow break-word,
+     and balance with text-wrap so the title still reads as a single
+     block of typography rather than a hyphenated list. */
+  .h1-display {
+    font-size: clamp(40px, 11.6vw, 64px);
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  .overlook-h {
+    font-size: clamp(32px, 9.6vw, 56px) !important;
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+    -webkit-hyphens: auto; hyphens: auto;
+  }
+  /* Subpage hero (about/services/etc) shares the same tightening. */
+  .subpage-h1 {
+    font-size: clamp(36px, 10.5vw, 60px);
+    line-height: 1.04;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .h2 {
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  /* The decorative satellite field + moon were rendered with absolute
+     coords that could push past 100vw on small phones. Constrain the
+     field to the viewport rather than its hero parent. */
+  .hero .sat-field { right: 0; max-width: 100vw; overflow: hidden; }
+  .hero .moon { right: 6%; width: 56px; }
+  .hero { padding: 160px 22px 64px; }
+  .overlook { padding: 80px 22px; }
+  .overlook-inner { padding: 0; }
+
+  /* ── Services vehicle art — was breaking out of the frame ───────
+     Each .alt-row-img is positioned with hand-tuned imgOffsetX values
+     written for desktop (e.g. -440px for the fighter), which on a
+     375px-wide phone column pushes the artwork well off the left edge
+     of the section. We can't undo the per-row inline transforms (they
+     come from sections.jsx as data), so we contain the stage instead:
+     reset the bleed transform via a wildcard + clip the row so nothing
+     escapes its tile. The inner image scales to fit the column width
+     so the silhouette still reads. */
+  .alt-row { grid-template-columns: 1fr; gap: 18px; }
+  .alt-row-art,
+  .alt-row-art-multi {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    min-height: 120px;
+    overflow: hidden;
+    margin-left: 0; margin-right: 0;
+  }
+  /* Reset the absolute positioning + bleed transforms applied inline by
+     sections.jsx for desktop. On mobile every vehicle render becomes a
+     normal centered image inside its row's stage. */
+  .alt-row-art img,
+  .alt-row-art-multi img,
+  .alt-row-img,
+  .alt-row-img-multi {
+    position: relative !important;
+    left: auto !important; right: auto !important;
+    top: auto !important; bottom: auto !important;
+    transform: none !important;
+    margin: 0 auto !important;
+    display: block;
+    width: auto !important;
+    max-width: min(72vw, 280px) !important;
+    height: auto !important;
+    max-height: 140px !important;
+  }
+  /* Hero rocket on /services — also clamp so it doesn't spike out. */
+  .services-hero-rocket-wrap { right: -40px; max-width: 60vw; }
+  .services-hero-rocket {
+    width: clamp(60px, 24vw, 110px) !important;
+    height: auto !important;
+  }
+
+  /* ── Mobile-only motion toggle (sits next to hamburger) ─────────
+     Desktop copy is hidden under 1040px to keep the Partner CTA
+     spelled out. On phones we surface a slim copy here so the page
+     never lacks the toggle. */
+  .motion-toggle-mobile {
+    display: inline-flex;
+    align-items: center;
+    margin-left: auto;
+    margin-right: 8px;
+  }
+  .motion-toggle-mobile .motion-toggle { margin: 0; }
+  .motion-toggle-mobile .motion-switch-label { display: none; }
+  /* The default header rule sets margin-left:auto on .nav-toggle so the
+     hamburger floats right; with the motion-toggle-mobile already taking
+     the auto, the hamburger now sits next to it. Drop the auto-push so
+     they sit as a pair on the right. */
+  .site-header .nav-toggle { margin-left: 0; }
+
+  /* ── Polished mobile drawer ─────────────────────────────────────
+     Replace the flat translucent panel with a soft dusk gradient that
+     calls back to the sky illustration in the hero, and give every
+     link an animated underline accent that draws in on enter (mirrors
+     the cursor-gravity field's "letters lean toward the cursor" idea).
+     Item entrance is staggered via --mn-i so the list cascades in. */
+  .mobile-nav-drawer {
+    width: min(92vw, 380px);
+    padding: 88px 26px 28px;
+    background:
+      radial-gradient(120% 80% at 110% -10%,
+        rgba(80, 130, 200, 0.16) 0%,
+        rgba(80, 130, 200, 0) 60%),
+      radial-gradient(80% 60% at -20% 110%,
+        rgba(220, 110, 80, 0.10) 0%,
+        rgba(220, 110, 80, 0) 70%),
+      linear-gradient(170deg,
+        rgba(8, 18, 32, 0.96) 0%,
+        rgba(4, 10, 22, 0.98) 60%,
+        rgba(2, 6, 14, 0.99) 100%);
+    border-left: 1px solid rgba(255,255,255,0.10);
+    box-shadow:
+      -24px 0 60px rgba(0, 0, 0, 0.55),
+      inset 1px 0 0 rgba(255,255,255,0.04);
+    transition: transform 380ms cubic-bezier(.2, .85, .25, 1);
+  }
+  /* Faint scanline overlay — same texture pattern used elsewhere on
+     the site, gives the panel a tactile quality at no perf cost. */
+  .mobile-nav-drawer::before {
+    content: "";
+    position: absolute; inset: 0;
+    background:
+      repeating-linear-gradient(
+        180deg,
+        rgba(255,255,255,0.012) 0px,
+        rgba(255,255,255,0.012) 1px,
+        transparent 1px,
+        transparent 4px);
+    pointer-events: none;
+    mix-blend-mode: screen;
+    opacity: 0.5;
+  }
+  /* Drawer head — eyebrow + tiny coordinate row that places the panel
+     in the brand's geographic context (Sardinia). */
+  .mobile-nav-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 0 0 18px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    position: relative;
+    opacity: 0;
+    animation: mn-fade-in 320ms 80ms cubic-bezier(.2,.85,.25,1) forwards;
+  }
+  .mobile-nav-drawer:not(.open) .mobile-nav-head { animation: none; opacity: 0; }
+  .mobile-nav-eyebrow {
+    font-family: var(--olm-font-mono, ui-monospace, monospace);
+    font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase;
+    color: rgba(255,255,255,0.62);
+  }
+  .mobile-nav-coord {
+    font-family: var(--olm-font-mono, ui-monospace, monospace);
+    font-size: 10px; letter-spacing: 0.18em;
+    color: rgba(255,255,255,0.36);
+  }
+
+  /* Stagger entrance: each <li> uses its --mn-i index so the cascade
+     reads as a downward sweep when the drawer opens. */
+  .mobile-nav-list { gap: 0; position: relative; }
+  .mobile-nav-list li {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  .mobile-nav-drawer.open .mobile-nav-list li,
+  .mobile-nav-drawer.open .mobile-nav-cta,
+  .mobile-nav-drawer.open .mobile-nav-motion {
+    animation: mn-slide-in 420ms cubic-bezier(.2,.85,.25,1) forwards;
+    animation-delay: calc(120ms + var(--mn-i, 0) * 60ms);
+  }
+  @keyframes mn-slide-in {
+    from { opacity: 0; transform: translateX(14px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+  @keyframes mn-fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+
+  .mobile-nav-list a {
+    display: grid;
+    grid-template-columns: 28px 1fr 18px;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 4px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    color: rgba(255,255,255,0.92);
+    text-decoration: none;
+    letter-spacing: -0.01em;
+    position: relative;
+    overflow: hidden;
+    transition: padding-left 280ms cubic-bezier(.2,.85,.25,1);
+  }
+  /* The animated underline — a 1px line that draws in from the left on
+     hover/focus/active. It's a pseudo-element so we don't have to
+     restructure the link DOM, and it scales via transform so the
+     animation is GPU-fast. */
+  .mobile-nav-list a::after {
+    content: "";
+    position: absolute;
+    left: 4px; right: 4px;
+    bottom: 0;
+    height: 1px;
+    background: linear-gradient(to right,
+      rgba(255,255,255,0.85) 0%,
+      rgba(220, 110, 80, 0.85) 100%);
+    transform-origin: left center;
+    transform: scaleX(0);
+    transition: transform 360ms cubic-bezier(.2,.85,.25,1);
+  }
+  .mobile-nav-list a:hover::after,
+  .mobile-nav-list a:active::after,
+  .mobile-nav-list a:focus-visible::after { transform: scaleX(1); }
+  .mobile-nav-list a:hover { padding-left: 12px; }
+
+  .mobile-nav-list .mn-num {
+    font-family: var(--olm-font-mono, ui-monospace, monospace);
+    font-size: 11px; letter-spacing: 0.22em;
+    color: rgba(255,255,255,0.42);
+  }
+  .mobile-nav-list .mn-label {
+    font-size: 19px; font-weight: 400;
+    color: #fff;
+  }
+  .mobile-nav-list .mn-arrow {
+    font-size: 14px;
+    color: rgba(255,255,255,0.36);
+    transition: transform 280ms cubic-bezier(.2,.85,.25,1),
+                color    220ms;
+    justify-self: end;
+  }
+  .mobile-nav-list a:hover .mn-arrow,
+  .mobile-nav-list a:focus-visible .mn-arrow {
+    transform: translateX(4px);
+    color: rgba(255,255,255,0.85);
+  }
+
+  .mobile-nav-cta {
+    margin-top: 28px;
+    align-self: flex-start;
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  .mobile-nav-motion {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex; align-items: center;
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  .mobile-nav-motion .motion-toggle { margin: 0; }
+  .mobile-nav-motion .motion-tip {
+    bottom: calc(100% + 8px); top: auto; right: auto; left: 0;
+  }
+
+  /* Outer .motion-toggle-mobile { display: none } below — re-show inside
+     this @media so the in-header copy appears on phones only. */
+  .motion-toggle-mobile { display: inline-flex !important; }
+}
+
+/* On a desktop or wide viewport the mobile-only motion toggle is hidden
+   entirely — the desktop copy lives inside <nav> and is enough. */
+.motion-toggle-mobile { display: none; }
+
+/* ── Roadmap timeline — horizontal scroll-snap on mobile ──
+   The vertical stack the previous mobile rule produced was tall, broke
+   the page rhythm, and lost the sense of progression along an axis.
+   Replace it with a horizontal scroller that keeps each milestone as
+   its own card on a continuous rail, snaps to the nearest card, and
+   reads as a slidable timeline that respects the original metaphor. */
+@media (max-width: 860px) {
+  /* Re-stage the timeline as a horizontal track. Width is full-bleed
+     within the band so cards can scroll past the section edge without
+     being cut off awkwardly; the band's container padding still bounds
+     the heading + lead above. */
+  .rm-timeline {
+    /* Reset the desktop absolute geometry. */
+    height: auto;
+    margin: 24px 0 24px;
+    padding: 0;
+
+    /* Horizontal scroller. Each .rm-node becomes a snap target; the
+       rail line runs through the middle of each card; an inset shadow
+       on the left/right edge hints at scrollability. */
+    display: block;
+    position: relative;
+    overflow-x: auto;
+    overflow-y: visible;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 24px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .rm-timeline::-webkit-scrollbar { display: none; }
+  /* Soft fade on the right edge to communicate "more to scroll". */
+  .rm-timeline::after {
+    content: "";
+    position: sticky; right: 0; top: 0;
+    width: 36px; height: 100%;
+    background: linear-gradient(to left,
+      rgba(0,0,0,0.45) 0%, rgba(0,0,0,0) 100%);
+    pointer-events: none;
+    flex: 0 0 36px;
+  }
+
+  /* Reset rail to a horizontal line that lives behind the cards. We
+     re-introduce rail-fill / rail-head removed by the legacy mobile
+     rule because they're meaningful again on a horizontal axis. */
+  .rm-rail {
+    position: absolute;
+    left: 24px; right: 24px;
+    top: 38px;
+    transform: none;
+    width: auto; height: 1px;
+  }
+  .rm-rail-line {
+    width: 100%; height: 1px;
+    background: linear-gradient(to right,
+      rgba(255,255,255,0.10) 0%,
+      rgba(255,255,255,0.30) 8%,
+      rgba(255,255,255,0.30) 92%,
+      rgba(255,255,255,0.10) 100%);
+  }
+  .rm-rail-fill, .rm-rail-head { display: none; }
+  .rm-rail-cap {
+    width: 1px; height: 7px;
+    left: auto; top: -3px;
+  }
+  .rm-rail-cap-start { left: 0; top: -3px; }
+  .rm-rail-cap-end   { right: 0; left: auto; top: -3px; bottom: auto; }
+  .rm-rail-tick { display: none; }
+
+  /* Cards rail. Each .rm-node is a fixed-width card with the dot at
+     the top, label below; the rail line behind every card joins them
+     visually. Position is reset (no more % offsets on a horizontal
+     scroller). */
+  .rm-nodes {
+    position: static; inset: auto;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(220px, 240px);
+    gap: 0;
+    padding: 0 24px 18px;
+    align-items: start;
+    width: max-content;
+    min-width: 100%;
+  }
+  .rm-node {
+    position: relative;
+    transform: none;
+    left: auto !important;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    height: auto;
+    margin: 0;
+    padding: 14px 12px 18px;
+    scroll-snap-align: start;
+    /* A faint card frame — no fill, just a subtle outline so each
+       milestone reads as its own slide while still being on the rail. */
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 2px;
+    background: linear-gradient(180deg,
+      rgba(255,255,255,0.02) 0%,
+      rgba(255,255,255,0) 60%);
+  }
+  .rm-node + .rm-node { margin-left: -1px; }   /* shared border */
+  .rm-node.is-accent {
+    border-color: rgba(230, 120, 80, 0.28);
+    background: linear-gradient(180deg,
+      rgba(230, 120, 80, 0.06) 0%,
+      rgba(230, 120, 80, 0) 70%);
+  }
+
+  /* Dot is at the top of each card, sitting on the rail. */
+  .rm-node-dot {
+    position: relative !important;
+    left: auto; top: auto;
+    transform: none !important;
+    width: 32px; height: 32px;
+    margin: 0 auto 14px;
+    grid-row: 1; grid-column: 1;
+  }
+  .rm-node.is-hover .rm-node-dot,
+  .rm-node.is-open  .rm-node-dot { transform: none !important; }
+  .rm-node:active .rm-node-dot   { transform: scale(0.94) !important; }
+
+  /* Labels stack vertically below the dot, centered, always visible. */
+  .rm-node-label,
+  .rm-node-meta {
+    position: relative !important;
+    transform: none !important;
+    left: auto; top: auto; bottom: auto;
+    display: flex; flex-direction: column; gap: 4px;
+    align-items: center; text-align: center;
+    width: auto; max-width: none;
+    opacity: 1;
+    padding: 0;
+  }
+  .rm-node-meta-top { order: 1; margin-bottom: 8px; }
+  .rm-node-meta-bot {
+    order: 2; padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    margin-top: 4px;
+  }
+  .rm-node-title { white-space: normal; }
+  .rm-node-tether { display: none; }
+  .rm-node-year {
+    font-family: var(--olm-font-mono, ui-monospace, monospace);
+    font-size: 10px; letter-spacing: 0.28em;
+    color: rgba(255,255,255,0.6);
+  }
+  .rm-node-title { font-size: 14px; line-height: 1.3; }
+  .rm-node-sub,
+  .rm-node-partner,
+  .rm-node-role {
+    font-size: 12px; line-height: 1.45;
+    color: rgba(255,255,255,0.62);
+  }
+  .rm-node-partner { color: rgba(255,255,255,0.85); }
+
+  /* Tiny scrollability hint sits below the rail. */
+  .rm-timeline-static + .rm-hint,
+  .rm-timeline + .rm-hint {
+    margin-top: 4px;
+  }
+}

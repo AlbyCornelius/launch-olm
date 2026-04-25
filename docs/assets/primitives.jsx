@@ -166,7 +166,15 @@ function initPointerGravity() {
 
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce) return;
-  if (window.matchMedia("(hover: none)").matches) return;
+  // Note: we used to early-return on (hover: none) — i.e. all touch devices
+  // got zero cursor reactivity, which made the mobile page feel inert and
+  // disconnected from the rest of the brand. We now drive the same field
+  // from touchmove on phones/tablets: the user's fingertip becomes the
+  // cursor, the same letter-pull / image-lean effect plays under it, and
+  // the field gracefully falls back to "no force" when the finger lifts.
+  // This is what the comment in the brief means by "cursor effect maintained
+  // as the finger passes over the text". Implementation is in onMove/onLeave
+  // below — they accept either a PointerEvent or a Touch object.
 
   // Per-mode rule list. First match wins; selector order determines role.
   // Rules target generic HTML structure so ANY new section or component
@@ -403,6 +411,23 @@ function initPointerGravity() {
     if (raf == null) raf = requestAnimationFrame(tick);
   };
 
+  // Touch handler — mirrors onMove using the first touch point, so a finger
+  // dragging across the page produces the same letter-pull / lean field a
+  // mouse cursor would. We don't preventDefault (scrolling must still work),
+  // and we don't stash the active touch — pulling the latest touch from
+  // each event is enough for a single-pointer field.
+  const onTouch = (e) => {
+    if (typeof window !== "undefined" && window.__pgEnabled === false) return;
+    const t = e.touches && e.touches[0];
+    if (!t) return;
+    const vw = window.innerWidth || 1;
+    const vh = window.innerHeight || 1;
+    cx = (t.clientX - vw / 2) / (vw / 2);
+    cy = (t.clientY - vh / 2) / (vh / 2);
+    active = true;
+    if (raf == null) raf = requestAnimationFrame(tick);
+  };
+
   const onLeave = () => {
     cx = 0; cy = 0; active = true;
     if (raf == null) raf = requestAnimationFrame(tick);
@@ -484,6 +509,13 @@ function initPointerGravity() {
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("pointerleave", onLeave, { passive: true });
   window.addEventListener("blur", onLeave);
+  // Touch parity — finger drag drives the same field. touchstart so the
+  // first finger-down already nudges; touchmove for live tracking; end +
+  // cancel to relax back to centre when the finger lifts.
+  window.addEventListener("touchstart", onTouch, { passive: true });
+  window.addEventListener("touchmove",  onTouch, { passive: true });
+  window.addEventListener("touchend",   onLeave, { passive: true });
+  window.addEventListener("touchcancel", onLeave, { passive: true });
 
   /* ── Public enable/disable hook ──
      The site exposes a "Motion" toggle (header + footer) so visitors can
@@ -659,6 +691,14 @@ function Header() {
           <span>Partner with OLM</span>
         </a>
       </nav>
+      {/* Mobile-only motion switch — surfaced INSIDE the header but next to
+          the hamburger so visitors on phones can still toggle the cursor-
+          gravity field (the desktop copy of <MotionToggle/> is hidden via
+          CSS below 1040px to fit the Partner CTA). Wrapped in a class the
+          mobile media query opts in; on desktop it stays hidden. */}
+      <div className="motion-toggle-mobile" data-no-gravity>
+        <MotionToggle variant="header" />
+      </div>
       {/* Mobile menu toggle — only visible at ≤860px via CSS. Three-line icon
           drawn with two pseudo-elements + the button's own border to keep DOM
           minimal and to inherit the same stroke colour as the rest of the
@@ -672,25 +712,47 @@ function Header() {
         onClick={() => setMenuOpen((v) => !v)}>
         <span className="nav-toggle-icon" data-open={menuOpen} />
       </button>
-      {/* Mobile drawer — fixed-position slide-down panel that mirrors the desktop
+      {/* Mobile drawer — fixed-position slide-IN panel that mirrors the desktop
           nav as a stacked list. Hidden via CSS at ≥861px (desktop never shows it
-          and the menuOpen state never matters there). */}
+          and the menuOpen state never matters there). The drawer carries the
+          same atmospheric language as the rest of the site — a soft sky/dawn
+          gradient backdrop, animated underline accent under each link as a
+          callback to the cursor-gravity field, and a low orbital marker tucked
+          in the corner so it never reads as "stock chrome". */}
       <div
         id="mobile-nav-drawer"
         className={"mobile-nav-drawer" + (menuOpen ? " open" : "")}
         role="dialog"
         aria-modal="true"
         aria-label="Site navigation">
+        {/* Decorative drawer header — small eyebrow + faint coordinate row,
+            same vocabulary as the in-page eyebrows so the panel feels like
+            it was designed for the brand, not bolted on. */}
+        <div className="mobile-nav-head" aria-hidden="true">
+          <span className="mobile-nav-eyebrow">Navigate</span>
+          <span className="mobile-nav-coord">39.27° N · 09.05° E</span>
+        </div>
         <ul className="mobile-nav-list">
-          {nav.map((n) =>
-            <li key={n.href}>
-              <a href={n.href} onClick={() => setMenuOpen(false)}>{n.label}</a>
+          {nav.map((n, i) =>
+            <li key={n.href} style={{ "--mn-i": i }}>
+              <a href={n.href} onClick={() => setMenuOpen(false)}>
+                <span className="mn-num">{String(i + 1).padStart(2, "0")}</span>
+                <span className="mn-label">{n.label}</span>
+                <span className="mn-arrow" aria-hidden="true">→</span>
+              </a>
             </li>
           )}
         </ul>
-        <a href="#contact" className="btn btn-outline mobile-nav-cta" onClick={openPartner}>
+        <a href="#contact" className="btn btn-outline mobile-nav-cta" onClick={openPartner}
+           style={{ "--mn-i": nav.length }}>
           <span>Partner with OLM</span>
         </a>
+        {/* Mobile-only: surface the motion toggle inside the drawer too, so
+            visitors on phones can opt out of the cursor-gravity field with
+            the same ergonomics as desktop (header) and the footer. */}
+        <div className="mobile-nav-motion" data-no-gravity style={{ "--mn-i": nav.length + 1 }}>
+          <MotionToggle variant="footer" />
+        </div>
       </div>
       {/* Tap-out scrim — clicking outside the drawer closes it. */}
       {menuOpen && <div className="mobile-nav-scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
@@ -992,7 +1054,7 @@ function ContactDialog({ open, onClose }) {
     <div className="partner-scrim" onClick={onClose}>
       <div className="partner-dialog" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="partner-h">
         <button type="button" className="partner-close" onClick={onClose} aria-label="Close">×</button>
-        <a className="partner-lockup" href={homeHref} aria-label="OLM — homepage">
+        <a className="partner-lockup" href={homeHref} aria-label="OLM — Standardized. Scalable. Operational. (home)">
           <img src={logoSrc} alt="OLM" />
         </a>
 

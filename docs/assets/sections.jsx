@@ -3,7 +3,7 @@
 // ───────── Hero ─────────
 function Hero() {
   return (
-    <section id="top" className="hero" data-screen-label="01 Hero">
+    <section id="top" className="hero" data-screen-label="01 Standardized. Scalable. Operational.">
       {/* Clean satellite lights — rendered as CSS/JSX, the PNG asset has baked-in text */}
       <div className="sat-field" aria-hidden="true">
         {[
@@ -504,7 +504,7 @@ function SiteFooter() {
           {/* Brand column — clickable OLM mark pinned to the bottom-right of
               the footer top-row, echoing the header lockup and giving users
               a clear way back to home from the deepest point on the page. */}
-          <a className="footer-brand" href={homeHref} aria-label="OLM — homepage">
+          <a className="footer-brand" href={homeHref} aria-label="OLM — Standardized. Scalable. Operational. (home)">
             <img src={iconPath("logo_secondary_white_notagline.png")} alt="OLM" />
           </a>
         </div>
