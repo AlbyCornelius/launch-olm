@@ -521,7 +521,7 @@ function SiteFooter() {
                try {
                  const a = e.currentTarget;
                  const targetPath = new URL(a.href, location.href).pathname;
-                 if (targetPath === location.pathname) {
+                 if (targetPath === location.pathname || location.pathname.endsWith('/index.html') || (!inPages && !inPagesDeep)) {
                    e.preventDefault();
                    window.scrollTo({ top: 0, behavior: "smooth" });
                  }
