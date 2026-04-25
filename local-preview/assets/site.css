@@ -1031,11 +1031,24 @@ a.partner-slot:hover img { opacity: 1; }
 .site-footer .bottom .linkedin img { height: 22px; opacity: 0.8; }
 .site-footer .bottom .linkedin:hover img { opacity: 1; }
 
-/* Footer social row — Instagram / YouTube / LinkedIn / Crunchbase icons.
-   Monochrome SVG so they inherit footer foreground. Subtle hover lift. */
+/* Footer social row — Instagram / YouTube / X / LinkedIn / Crunchbase icons.
+   Monochrome SVG so they inherit footer foreground. Subtle hover lift.
+
+   Layout intent: a fixed 3-column grid so the five icons always read as a
+   compact 3-up-2-down block, regardless of column width. The previous
+   flex/wrap layout collapsed to a single tall column whenever the parent
+   "Follow" track was narrow (e.g. on the wider desktop footer where the
+   four-column grid squeezes this track), which made the footer feel
+   lopsided. A grid keeps the block square, predictable, and uses the
+   horizontal space we have. */
 .site-footer .social-row {
   list-style: none; padding: 0; margin: 0;
-  display: flex; flex-wrap: wrap; gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, 38px);
+  gap: 10px;
+  /* The 5th icon sits alone on the second row; leaving it left-aligned
+     (default) reads as intentional rather than accidental. */
+  justify-content: start;
 }
 .site-footer .social-row a {
   display: inline-flex; align-items: center; justify-content: center;

@@ -424,18 +424,30 @@ function SiteFooter() {
             <ul>
               <li><a className="link" href={pageHref("newsroom.html")}>Newsroom</a></li>
               <li><a className="link" href={pageHref("contact.html")}>Contact</a></li>
-              <li><a className="link" href="#" onClick={(e) => {e.preventDefault();window.openPartnerDialog?.();}}>Capability brief</a></li>
-              <li><a className="link" href="#" onClick={(e) => {e.preventDefault();window.openPartnerDialog?.();}}>Press kit</a></li>
+              {/* Press kit — direct PDF download. `download` attr triggers a
+                  save dialog instead of opening the file in a new tab so a
+                  journalist hitting this from a mailing-list pickup gets
+                  the asset on disk in one click. Lives in /assets so it's
+                  served alongside the other static brand files. */}
+              <li>
+                <a className="link"
+                   href={iconPath("OLM-Press-Kit.pdf")}
+                   download="OLM-Press-Kit.pdf"
+                   target="_blank"
+                   rel="noopener">Press kit</a>
+              </li>
             </ul>
           </div>
           <div>
             <h5>Follow</h5>
-            {/* Social row — Instagram / YouTube / LinkedIn / Crunchbase.
-                                      Icons are inline SVG monochromes so they inherit footer color
-                                      and stay crisp at any density without extra asset files. */}
+            {/* Social row — Instagram / YouTube / X (Twitter) / LinkedIn /
+                Crunchbase. Icons are inline SVG monochromes so they inherit
+                footer color and stay crisp at any density without extra
+                asset files. Hrefs are placeholder targets — swap to real
+                profile URLs when channels go live. */}
             <ul className="social-row" role="list">
               <li>
-                <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+                <a href="https://www.instagram.com/olm_launch/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <rect x="3" y="3" width="18" height="18" rx="5" />
                     <circle cx="12" cy="12" r="4" />
@@ -444,7 +456,7 @@ function SiteFooter() {
                 </a>
               </li>
               <li>
-                <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+                <a href="https://www.youtube.com/@launch-OLM" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
                   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <rect x="2.5" y="5.5" width="19" height="13" rx="3" />
                     <path d="M10.5 9.5 L15.5 12 L10.5 14.5 Z" fill="currentColor" stroke="none" />
@@ -452,24 +464,38 @@ function SiteFooter() {
                 </a>
               </li>
               <li>
-                <a href="https://www.linkedin.com/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
+                <a href="https://x.com/launch_olm" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)">
+                  {/* X / Twitter — current "X" wordmark glyph. Two crossing
+                      strokes in a square frame so it reads at the same
+                      visual weight as the other icons. */}
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                    <path d="M17.53 3H20.5l-6.49 7.41L21.75 21h-6.02l-4.71-6.16L5.6 21H2.62l6.95-7.94L2.25 3h6.17l4.26 5.63L17.53 3zm-1.05 16.2h1.66L7.6 4.7H5.83l10.65 14.5z" />
+                  </svg>
+                </a>
+              </li>
+              <li>
+                <a href="https://www.linkedin.com/company/94142008" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
                     <path d="M4.98 3.5a2.5 2.5 0 1 1-.02 5.001A2.5 2.5 0 0 1 4.98 3.5ZM3 9.75h4v11.25H3V9.75Zm7 0h3.84v1.54h.06c.53-1 1.84-2.05 3.79-2.05 4.05 0 4.8 2.66 4.8 6.13V21h-4v-4.98c0-1.19-.02-2.72-1.66-2.72-1.66 0-1.91 1.3-1.91 2.63V21H10V9.75Z" />
                   </svg>
                 </a>
               </li>
               <li>
-                <a href="https://www.crunchbase.com/" target="_blank" rel="noopener noreferrer" aria-label="Crunchbase">
-                  {/* Crunchbase monogram — stylised "cb" in a rounded square to
-                                            match the other icon weights. Single-glyph mark reads
-                                            clearly at 20px while staying obviously Crunchbase. */}
+                <a href="https://www.crunchbase.com/organization/olm-86d3" target="_blank" rel="noopener noreferrer" aria-label="Crunchbase">
+                  {/* Crunchbase mark — official "CB" monogram. Filled rounded
+                      square with a hollow "C" punched out via an even-odd
+                      compound path. Earlier versions tried <text> and
+                      multi-path constructions; both rendered inconsistently
+                      against the dark footer (text didn't pick up
+                      currentColor in Safari, the second path was hidden by
+                      browser fill-rule defaults). This single-path,
+                      explicit-evenodd version draws reliably everywhere. */}
                   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                    <rect x="3" y="3" width="18" height="18" rx="3.5"
-                    fill="none" stroke="currentColor" strokeWidth="1.6" />
-                    <text x="12" y="16.2" textAnchor="middle"
-                    fontFamily="Inter, ui-sans-serif, system-ui"
-                    fontSize="9" fontWeight="700" letterSpacing="-0.02em"
-                    fill="currentColor">cb</text>
+                    <path
+                      fill="currentColor"
+                      fillRule="evenodd"
+                      d="M5.5 3h13A2.5 2.5 0 0 1 21 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5v-13A2.5 2.5 0 0 1 5.5 3zM12 8.6a3.4 3.4 0 0 0-3.4 3.4 3.4 3.4 0 0 0 3.4 3.4 3.4 3.4 0 0 0 2.93-1.68l-1.36-.79a1.83 1.83 0 0 1-1.57.91 1.84 1.84 0 0 1 0-3.68 1.83 1.83 0 0 1 1.57.91l1.36-.79A3.4 3.4 0 0 0 12 8.6z"
+                    />
                   </svg>
                 </a>
               </li>
