@@ -26,17 +26,380 @@ function Button({ variant = "primary", arrow = false, children, onLight, ...rest
 
 }
 
-// ───────── Reveal (disabled) ─────────
-// The scroll-tracked "cloud focus" experiment didn't land — it was distracting
-// when actually reading the page. Reverted to a plain wrapper so content is
-// always fully visible. Keeping the component so every existing call site
-// still compiles; we can layer motion back on later if needed.
+// ───────── Reveal — cloud-dissolve scroll motion ─────────
+// "Reveal" is now a thin wrapper; the actual cloud motion runs on a global
+// engine (initCloudReveal in this file) that selects major content blocks
+// site-wide so we don't have to wrap every section. Reveal still adds the
+// `.reveal` class so existing call sites get hooked, and it also opts the
+// inner block into a slightly stronger effect than the auto-targeted blocks.
 function Reveal({ children, as: Tag = "div", ...rest }) {
   return (
     <Tag className={"reveal " + (rest.className || "")} {...rest}>
       {children}
     </Tag>);
 
+}
+
+// Global cloud engine — initialized once on first page load. Targets a broad
+// set of "content block" selectors so animation reaches the whole site
+// without having to wrap every section in <Reveal>.
+function initCloudReveal() {
+  if (typeof window === "undefined") return;
+  if (window.__cloudRevealStarted) return;
+  window.__cloudRevealStarted = true;
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Selector list — kept narrow so the page doesn't feel uniformly busy.
+  // We animate the BAND wrappers themselves (one drift per section) rather
+  // than every container/row inside them. Subpage heads and explicit Reveals
+  // also participate. Skipping small/inline pieces keeps the motion as a
+  // background atmosphere rather than a feature.
+  const SELECTOR = [
+    ".band",
+    ".subpage-head",
+    ".reveal",
+  ].join(", ");
+
+  const targets = new Set();
+  let raf = null;
+
+  const measure = (node) => {
+    const r = node.getBoundingClientRect();
+    const cx = node.__cloudInitX;
+    if (cx === undefined) {
+      node.__cloudInitX = r.left + r.width / 2;
+    }
+    return r;
+  };
+
+  const update = () => {
+    raf = null;
+    const vh = window.innerHeight || 1;
+    const vw = window.innerWidth || 1;
+    const vcx = vw / 2;
+    const vcy = vh / 2;
+
+    // Edge-only opacity fade — content stays at full opacity until it's
+    // near the top or bottom edge of the viewport. The previous, center-
+    // anchored curve dimmed copy that was still well in view, making text
+    // hard to read mid-scroll. Now only the outer ~15% of the viewport
+    // fades, and only down to a gentle floor so partially-visible content
+    // is still legible.
+    const OPACITY_MIN = reduce ? 0.95 : 0.55;
+    const FADE_BAND   = 0.15; // fraction of viewport height that fades
+
+    for (const node of targets) {
+      const r = measure(node);
+      if (r.bottom < -300 || r.top > vh + 300) {
+        node.style.setProperty("--cx", "0px");
+        node.style.setProperty("--co", `${OPACITY_MIN}`);
+        continue;
+      }
+      const elCY = r.top + r.height / 2;
+      // Distance from element center to nearest viewport edge, normalized
+      // to viewport-half. 1 = at edge, 0 = at viewport center or beyond.
+      const fromCenter = Math.abs(elCY - vcy) / (vh / 2);
+      const t = Math.max(0, (fromCenter - (1 - FADE_BAND)) / FADE_BAND);
+      const ease = t * t * (3 - 2 * t);
+      const opacity = 1 - (1 - OPACITY_MIN) * ease;
+
+      node.style.setProperty("--cx", "0px");
+      node.style.setProperty("--co", String(opacity));
+    }
+  };
+
+  const schedule = () => {
+    if (raf == null) raf = requestAnimationFrame(update);
+  };
+
+  const enroll = (node) => {
+    if (targets.has(node)) return;
+    if (node.hasAttribute("data-no-cloud")) return;
+    if (node.closest("[data-no-cloud]")) return;
+    targets.add(node);
+    node.classList.add("reveal-cloud");
+  };
+
+  const scan = () => {
+    document.querySelectorAll(SELECTOR).forEach(enroll);
+    schedule();
+  };
+
+  // Initial scan; re-scan when React mounts new content.
+  scan();
+  const mo = new MutationObserver(() => scan());
+  mo.observe(document.body, { childList: true, subtree: true });
+
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule, { passive: true });
+}
+
+// Kick off once on script load — works with or without React mounting.
+if (typeof window !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initCloudReveal, { once: true });
+  } else {
+    initCloudReveal();
+  }
+}
+
+// ───────── Pointer gravity ─────────
+// Site-wide low-gravity field: every element of substance leans toward the
+// cursor by a small amount. The motion is deliberately subtle but layered
+// so the page feels alive without ever feeling busy.
+//
+// Three modes, each with its own personality:
+//   • "drift"  — single-translate lean (images, buttons, blocks, eyebrows)
+//   • "letter" — text split into per-character spans, each with a tiny
+//                cascading delay so the line follows the cursor like a
+//                ribbon catching wind. Reserved for headlines + leads.
+//   • "rotate" — drift + a few degrees of cursor-tracking yaw (vehicles)
+//
+// All independent of the scroll/opacity engine. Writes inline transforms
+// only, composing with any pre-existing inline transform stashed at enroll.
+// Skipped on touch-primary devices and prefers-reduced-motion.
+function initPointerGravity() {
+  if (typeof window === "undefined") return;
+  if (window.__pointerGravityStarted) return;
+  window.__pointerGravityStarted = true;
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) return;
+  if (window.matchMedia("(hover: none)").matches) return;
+
+  // Per-mode rule list. First match wins; selector order determines role.
+  // Rules target generic HTML structure so ANY new section or component
+  // picks up the effect by default, no class whitelist required.
+  //
+  // Strength is in px (drift/letter) or degrees (rotate yaw). Values are
+  // deliberately small — the local falloff already means the element only
+  // reacts when the cursor is on it, so we don't need big numbers.
+  const RULES = [
+    // — letter ribbons: ALL text-carrying elements —
+    // Big display/headline-class first, then mid headings, then body copy.
+    { sel: "h1, h2, .h1, .h2, .h1-display, .subpage-h1",        mode: "letter", strength: 9  },
+    { sel: "h3, h4, h5, h6, .title, .news-h, .tl-h, .addr-h",   mode: "letter", strength: 7  },
+    { sel: ".lead, .sub, .alt-lead, .alt-row-copy",             mode: "letter", strength: 6  },
+    { sel: ".eyebrow, .sub-eyebrow, .label, .pill, .alt, .k, .cert-label, .cert-slot",
+                                                                 mode: "letter", strength: 5  },
+    { sel: "p, li, dt, dd, blockquote, figcaption",             mode: "letter", strength: 3  },
+    { sel: ".copy, .more, .v, .num, .stat-num",                 mode: "letter", strength: 4  },
+
+    // — vehicle renders + hero (drift + tiny yaw) —
+    { sel: ".services-hero-rocket",                             mode: "rotate", strength: 12, yaw: 4 },
+    { sel: ".alt-row-art img",                                  mode: "rotate", strength: 10, yaw: 3 },
+
+    // — interactive surfaces (whole-element lean) —
+    { sel: "a.btn, button.btn",                                 mode: "drift",  strength: 6  },
+    { sel: "a, button",                                         mode: "drift",  strength: 4  },
+    { sel: "input, textarea, select",                           mode: "drift",  strength: 3  },
+
+    // — imagery + iconography (anywhere on the page) —
+    { sel: "img, svg, picture",                                 mode: "drift",  strength: 5  },
+
+    // — small dots / badges / decorative accents —
+    { sel: ".dot, .marker, .badge, .guide",                     mode: "drift",  strength: 7  },
+  ];
+
+  const items = []; // unified list of animatable units
+  const nodeSet = new WeakSet();
+
+  // Split a text node's content into per-character spans, preserving spaces
+  // as text nodes so layout doesn't break. Walks the element's children so
+  // inline markup like <em>, <strong>, <a> is preserved — only TEXT nodes
+  // get their characters split, and split letters inside an inline element
+  // remain inside it (so <em> styling, link underlines, etc. survive).
+  const splitToLetters = (el) => {
+    if (el.__pgSplit) return el.__pgSplit;
+    const spans = [];
+    let charIdx = 0;
+
+    const splitTextNode = (textNode, parent) => {
+      const text = textNode.textContent || "";
+      if (!text) return;
+      const frag = document.createDocumentFragment();
+      const words = text.split(/(\s+)/);
+      for (const w of words) {
+        if (w === "") continue;
+        if (/^\s+$/.test(w)) {
+          frag.appendChild(document.createTextNode(w));
+          continue;
+        }
+        const word = document.createElement("span");
+        word.className = "pg-word";
+        word.style.display = "inline-block";
+        for (const ch of w) {
+          const s = document.createElement("span");
+          s.className = "pg-letter";
+          s.style.display = "inline-block";
+          s.style.willChange = "transform";
+          s.textContent = ch;
+          s.__pgIdx = charIdx++;
+          word.appendChild(s);
+          spans.push(s);
+        }
+        frag.appendChild(word);
+      }
+      parent.replaceChild(frag, textNode);
+    };
+
+    const walk = (node) => {
+      // Snapshot children before mutating; walk in order.
+      const kids = Array.from(node.childNodes);
+      for (const k of kids) {
+        if (k.nodeType === Node.TEXT_NODE) {
+          splitTextNode(k, node);
+        } else if (k.nodeType === Node.ELEMENT_NODE) {
+          // Don't descend into elements explicitly opted out of gravity.
+          if (k.hasAttribute && k.hasAttribute("data-no-gravity")) continue;
+          walk(k);
+        }
+      }
+    };
+
+    walk(el);
+    el.__pgSplit = spans;
+    return spans;
+  };
+
+  const enroll = (node, rule) => {
+    if (nodeSet.has(node)) return;
+    if (node.closest("[data-no-gravity]")) return;
+    nodeSet.add(node);
+
+    const lerp = rule.lerp || 0.12;
+    const baseT = node.style.transform || "";
+    node.__pgBaseTransform = baseT;
+
+    if (rule.mode === "letter") {
+      const letters = splitToLetters(node);
+      for (const l of letters) {
+        items.push({
+          node: l, mode: "letter", strength: rule.strength, lerp,
+          idx: l.__pgIdx, total: letters.length,
+          tx: 0, ty: 0, x: 0, y: 0,
+        });
+      }
+      return;
+    }
+    node.style.willChange = "transform";
+    items.push({
+      node, mode: rule.mode, strength: rule.strength, lerp,
+      yaw: rule.yaw || 0,
+      tx: 0, ty: 0, ra: 0, x: 0, y: 0, r: 0,
+    });
+  };
+
+  const scan = () => {
+    for (const rule of RULES) {
+      document.querySelectorAll(rule.sel).forEach((n) => enroll(n, rule));
+    }
+  };
+
+  // Cursor as a normalized -1..+1 vector from viewport center.
+  let cx = 0, cy = 0;
+  let active = false;
+  let raf = null;
+
+  const onMove = (e) => {
+    const vw = window.innerWidth || 1;
+    const vh = window.innerHeight || 1;
+    cx = (e.clientX - vw / 2) / (vw / 2);
+    cy = (e.clientY - vh / 2) / (vh / 2);
+    active = true;
+    if (raf == null) raf = requestAnimationFrame(tick);
+  };
+
+  const onLeave = () => {
+    cx = 0; cy = 0; active = true;
+    if (raf == null) raf = requestAnimationFrame(tick);
+  };
+
+  const tick = () => {
+    raf = null;
+    let stillMoving = false;
+    const vw = window.innerWidth || 1;
+    const vh = window.innerHeight || 1;
+    // Cursor position in viewport pixels. When pointer leaves, cx/cy are
+    // both 0 (treated as "no force") via the special-case below.
+    const cursorX = (cx + 1) * 0.5 * vw;
+    const cursorY = (cy + 1) * 0.5 * vh;
+    const pointerActive = active || Math.abs(cx) > 0.001 || Math.abs(cy) > 0.001;
+
+    for (const it of items) {
+      // Local field: each element samples its OWN position vs cursor,
+      // so only what's near the pointer reacts. Reach scales with element
+      // size so big blocks have a wider influence radius than tiny accents.
+      const r = it.node.getBoundingClientRect();
+      let force = 0; // 0..1 magnitude of the pull
+      let dirX = 0, dirY = 0;
+      if (pointerActive && r.width > 0 && r.height > 0) {
+        const ecx = r.left + r.width / 2;
+        const ecy = r.top + r.height / 2;
+        const dx = cursorX - ecx;
+        const dy = cursorY - ecy;
+        const dist = Math.hypot(dx, dy);
+        // Reach: half the element's larger dimension, plus a constant pad
+        // so the field extends slightly past the element's edge. Letters
+        // get a bigger pad relative to their size so the cascade feels
+        // smooth as the cursor crosses a heading.
+        const baseR = Math.max(r.width, r.height) / 2;
+        const pad = it.mode === "letter" ? 90 : 110;
+        const reach = baseR + pad;
+        if (dist < reach) {
+          // Smoothstep falloff: full at center, zero at reach.
+          const u = 1 - dist / reach;
+          force = u * u * (3 - 2 * u);
+          if (dist > 0.001) { dirX = dx / dist; dirY = dy / dist; }
+        }
+      }
+
+      if (it.mode === "letter") {
+        // Subtle per-letter wobble so adjacent characters disagree slightly,
+        // making the line read as elastic rather than rigid.
+        const wobble = 1 + Math.sin(it.idx * 0.9) * 0.18;
+        it.tx = dirX * force * it.strength * wobble;
+        it.ty = dirY * force * it.strength * 0.65 * wobble;
+      } else {
+        it.tx = dirX * force * it.strength;
+        it.ty = dirY * force * it.strength * 0.7;
+        if (it.mode === "rotate") it.ra = dirX * force * it.yaw;
+      }
+
+      it.x += (it.tx - it.x) * it.lerp;
+      it.y += (it.ty - it.y) * it.lerp;
+      if (it.mode === "rotate") it.r += (it.ra - it.r) * it.lerp;
+      const settled =
+        Math.abs(it.tx - it.x) < 0.05 &&
+        Math.abs(it.ty - it.y) < 0.05 &&
+        (it.mode !== "rotate" || Math.abs(it.ra - it.r) < 0.01);
+      if (!settled) stillMoving = true;
+      const base = it.node.__pgBaseTransform || "";
+      const rot = it.mode === "rotate" ? ` rotate(${it.r.toFixed(3)}deg)` : "";
+      it.node.style.transform = `translate(${it.x.toFixed(2)}px, ${it.y.toFixed(2)}px)${rot} ${base}`;
+    }
+    if (active || stillMoving) {
+      raf = requestAnimationFrame(tick);
+      if (!stillMoving && Math.abs(cx) < 0.001 && Math.abs(cy) < 0.001) active = false;
+    }
+  };
+
+  scan();
+  const mo = new MutationObserver(() => scan());
+  mo.observe(document.body, { childList: true, subtree: true });
+
+  window.addEventListener("pointermove", onMove, { passive: true });
+  window.addEventListener("pointerleave", onLeave, { passive: true });
+  window.addEventListener("blur", onLeave);
+}
+
+if (typeof window !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initPointerGravity, { once: true });
+  } else {
+    initPointerGravity();
+  }
 }
 
 // ───────── Header with scroll state ─────────

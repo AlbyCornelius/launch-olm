@@ -129,12 +129,23 @@ main, footer.site, section { position: relative; z-index: 3; }
 /* Header stays fixed/sticky — see .site-header rule below. Only ensure it's above sky. */
 header.site { z-index: 100; }
 
-/* ─── Reveal (neutral) ─────────────────────────────────
-   The scroll-tracked "cloud focus" experiment was backed out — it read as
-   distraction more than rhythm. `.reveal` is now a plain wrapper with no
-   opacity/filter/transform applied; content is always fully visible. The
-   `.reveal` class is retained so every existing call site still renders. */
-.reveal { opacity: 1; transform: none; filter: none; }
+/* ─── Reveal — cloud-dissolve scroll motion ──────────────
+   Each Reveal block reads its position relative to viewport center via the
+   global rAF loop in primitives.jsx, which writes two custom properties:
+   --cx (horizontal drift in px) and --co (opacity 0-1). Kept deliberately
+   subtle — small lateral travel, mild opacity dip, no blur — so the motion
+   reads as an atmospheric breath rather than a transition effect. The
+   long, eased transition lags scroll so things "drift" rather than snap.
+   Reduced-motion users get effectively no motion. */
+.reveal { /* default state — JS may upgrade to .reveal-cloud */ }
+.reveal-cloud {
+  --co: 1;
+  opacity: var(--co);
+  transition: opacity 620ms cubic-bezier(.22,.61,.36,1);
+  will-change: opacity;
+}
+
+/* Pointer-push field was removed — motion is now purely scroll-reactive. */
 
 /* ================= Header ================= */
 .site-header {
