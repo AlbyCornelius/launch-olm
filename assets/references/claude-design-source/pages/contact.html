@@ -73,6 +73,7 @@
                 <ul className="direct-lines" style={{ marginTop: 32 }}>
                   <li><span>Campaign desk</span><a href="mailto:contact@launch-olm.com">contact@launch-olm.com</a></li>
                   <li><span>Press</span><a href="mailto:communication@launch-olm.com">communication@launch-olm.com</a></li>
+                  <li><span>Careers</span><a href="mailto:careers@launch-olm.com?subject=Open%20application%20%E2%80%94%20OLM">careers@launch-olm.com</a></li>
                 </ul>
 
                 {/* Registrations — legal/procurement identifiers. Kept
@@ -99,11 +100,23 @@
 
   function ContactForm() {
     const { useState } = React;
+    // Free-text floor — the campaign desk routes notes faster when there's
+    // enough context. 100 characters is roughly two short sentences; below
+    // that, we'd rather the sender pause and add detail than send a
+    // one-line "interested" with nothing for us to act on.
+    const MSG_MIN = 100;
     const [sent, setSent] = useState(false);
+    const [error, setError] = useState("");
     const [form, setForm] = useState({ name: "", email: "", org: "", msg: "" });
     const set = k => e => setForm({ ...form, [k]: e.target.value });
+    const msgLen = form.msg.trim().length;
     const submit = (e) => {
       e.preventDefault();
+      setError("");
+      if (msgLen < MSG_MIN) {
+        setError(`Please add a bit more context — at least ${MSG_MIN} characters so we can route your note properly.`);
+        return;
+      }
       try {
         const key = "olm.contact";
         const existing = JSON.parse(localStorage.getItem(key) || "[]");
@@ -137,10 +150,20 @@
         </label>
         <label className="field">
           <span>What you're working on</span>
-          <textarea rows="6" required value={form.msg} onChange={set("msg")}
+          <textarea rows="6" required minLength={MSG_MIN}
+            value={form.msg} onChange={set("msg")}
             placeholder="A short paragraph is fine. Specifics help us route the note faster." />
+          {/* Soft counter — guidance until the floor is met, then a quiet
+              "ready" affordance. The visible cue keeps the floor from
+              feeling like an arbitrary wall. */}
+          <div className={"field-counter" + (msgLen >= MSG_MIN ? " is-ok" : "")} aria-live="polite">
+            {msgLen < MSG_MIN
+              ? `${MSG_MIN - msgLen} more character${(MSG_MIN - msgLen) === 1 ? "" : "s"} to go.`
+              : `${msgLen} characters — ready to send.`}
+          </div>
         </label>
-        <button type="submit" className="btn btn-primary">Send</button>
+        {error && <div className="partner-error" role="alert">{error}</div>}
+        <button type="submit" className="btn btn-primary" disabled={msgLen < MSG_MIN}>Send</button>
         <div className="form-hint">
           Contact submissions stay with the campaign desk. Not forwarded to third parties.
         </div>

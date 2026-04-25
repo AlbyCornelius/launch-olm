@@ -2447,6 +2447,41 @@ main.subpage { padding-top: 120px; }
   color: rgba(255,255,255,0.7);
 }
 .rm-hint-text { padding-left: 4px; }
+
+/* The arrow chips inside .rm-hint started life as static spans labelling a
+   keyboard shortcut. They're now real <button>s so a non-keyboard user can
+   step through the timeline by clicking. Reset the native button chrome,
+   keep the same compact mono pill look, and add a clear hover/active
+   feedback loop so the chips read as interactive rather than decorative. */
+.rm-hint-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  background: rgba(255,255,255,0.04);
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  transition: color 160ms var(--olm-ease, ease),
+              background 160ms var(--olm-ease, ease),
+              border-color 160ms var(--olm-ease, ease),
+              transform 220ms cubic-bezier(.2,.9,.3,1.35);
+}
+.rm-hint-btn:hover:not(:disabled) {
+  color: #fff;
+  background: rgba(255,255,255,0.10);
+  border-color: rgba(255,255,255,0.28);
+}
+.rm-hint-btn:active:not(:disabled) {
+  transform: scale(0.92);
+  transition-duration: 90ms;
+}
+.rm-hint-btn:focus-visible {
+  outline: 1px solid rgba(255,255,255,0.55);
+  outline-offset: 2px;
+}
+.rm-hint-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
 @media (max-width: 860px) { .rm-hint { display: none; } }
 
 /* Address card (contact page) */
@@ -2782,6 +2817,30 @@ main.subpage { padding-top: 120px; }
   color: rgba(255,255,255,0.45);
   margin-top: 4px;
 }
+
+/* Soft character-count helper rendered under a textarea inside `.field`.
+   Reads as guidance ("N more characters to go.") until the floor is hit,
+   at which point it switches tone to a quiet "ready" affordance. The
+   styling is intentionally minimal — same mono treatment as form labels
+   so it doesn't compete with the field. */
+.field-counter {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.10em;
+  color: rgba(255,255,255,0.42);
+  margin-top: 4px;
+  transition: color 200ms var(--olm-ease, ease);
+}
+.field-counter.is-ok { color: rgba(180, 230, 200, 0.85); }
+
+/* Disabled submit — keep the button visible (so the user can see there's
+   a target), but dim it and disable pointer feedback so the call to
+   action only "lights up" once the form is actually sendable. */
+.cform .btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.cform .btn-primary:disabled:hover { transform: none; }
 .form-ok {
   padding: 28px 26px;
   border: 1px solid rgba(180, 250, 200, 0.28);

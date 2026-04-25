@@ -186,11 +186,23 @@
               </div>
             </Reveal>
 
-            {/* Subtle keyboard-nav hint beneath the timeline. */}
-            <div className="rm-hint" aria-hidden="true">
-              <span className="rm-hint-key">←</span>
-              <span className="rm-hint-key">→</span>
-              <span className="rm-hint-text">to step through</span>
+            {/* Subtle keyboard-nav hint beneath the timeline — but the
+                arrow chips are real buttons too, so users on touch / mouse
+                can step through without needing a keyboard. The hint stays
+                low-key (small mono chips) so it reads as guidance, not a
+                primary control. */}
+            <div className="rm-hint">
+              <button type="button"
+                className="rm-hint-key rm-hint-btn"
+                aria-label="Previous milestone"
+                disabled={openIdx === 0}
+                onClick={() => setOpenIdx((i) => Math.max(0, i - 1))}>←</button>
+              <button type="button"
+                className="rm-hint-key rm-hint-btn"
+                aria-label="Next milestone"
+                disabled={openIdx === MILESTONES.length - 1}
+                onClick={() => setOpenIdx((i) => Math.min(MILESTONES.length - 1, i + 1))}>→</button>
+              <span className="rm-hint-text" aria-hidden="true">to step through</span>
             </div>
 
             {/* Active-milestone detail — swaps in place as you click anchors. */}
