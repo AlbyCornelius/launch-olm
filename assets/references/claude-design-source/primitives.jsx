@@ -200,7 +200,7 @@ function initPointerGravity() {
        card. Same strength here so the whole expanded card behaves as one
        coherent text body responding to cursor. */
     { sel: ".mc-tagline, .mc-bio p",                            mode: "letter", strength: 6  },
-    { sel: "p, li, dt, dd, blockquote, figcaption",             mode: "letter", strength: 2  },
+    { sel: "p, li, dt, dd, blockquote, figcaption, address, .addr", mode: "letter", strength: 2  },
     { sel: ".copy, .more, .v, .num, .stat-num",                 mode: "letter", strength: 3  },
 
     // — generic spans (footer copyright, inline labels, anything text-y).
