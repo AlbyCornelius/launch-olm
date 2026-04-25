@@ -765,7 +765,54 @@ const DIRECT_CONTACT_EMAIL = "contact@launch-olm.com";
 
 // Field length caps (chars). Server-side MUST re-validate these — never trust
 // the browser. Anything beyond these caps is almost certainly a payload probe.
-const FIELD_CAPS = { name: 80, email: 120, org: 120, intent: 240 };
+const FIELD_CAPS = { name: 80, email: 120, org: 120, role: 80, intent: 600 };
+
+/* Qualification taxonomy — kept small and concrete so the form stays a
+   2-minute commitment but each answer carries real triage signal:
+   • orgType    — who is the asker (startup vs investor vs press vs research)
+   • engagement — what they actually want from OLM (the most useful filter:
+                  an investor conversation and a press inquiry need wildly
+                  different routing).
+   • timeline   — buys urgency context (covers both a deal-window and a
+                  range-booking ask in plain language).
+   • investorBg — only shown when orgType === "investor"; sharpens routing
+                  to the right partner without bloating the form for
+                  non-investor visitors. */
+const PARTNER_ORG_TYPES = [
+  { v: "investor",  label: "Investor / fund" },
+  { v: "startup",   label: "Startup / scale-up" },
+  { v: "company",   label: "Established company" },
+  { v: "research",  label: "Research / academia" },
+  { v: "agency",    label: "Government / agency" },
+  { v: "press",     label: "Press / media" },
+  { v: "other",     label: "Other" },
+];
+const PARTNER_ENGAGEMENT = [
+  { v: "invest",     label: "Investment conversation" },
+  { v: "strategic",  label: "Strategic partnership" },
+  { v: "range",      label: "Use the range / facilities" },
+  { v: "supplier",   label: "Supply / vendor introduction" },
+  { v: "research",   label: "Research collaboration" },
+  { v: "press",      label: "Press / media request" },
+  { v: "explore",    label: "Just exploring" },
+];
+const PARTNER_TIMELINE = [
+  { v: "<3mo",   label: "Active / next 3 months" },
+  { v: "3-12mo", label: "Within the year" },
+  { v: "12-24mo",label: "12–24 months" },
+  { v: "later",  label: "Watching from the sidelines" },
+];
+/* Investor-only follow-up. Stage focus tells us which partner picks it up
+   (pre-seed/seed conversations sit with the founders; growth/strategic
+   conversations escalate to the board). Kept to four buckets so it
+   stays a single tap. */
+const PARTNER_INVESTOR_BG = [
+  { v: "preseed",   label: "Pre-seed / seed" },
+  { v: "venture",   label: "Series A–C" },
+  { v: "growth",    label: "Growth / late-stage" },
+  { v: "strategic", label: "Strategic / corporate" },
+  { v: "family",    label: "Family office / angel" },
+];
 
 // Per-browser submission rate limit. Stored in localStorage so a refresh
 // doesn't reset the counter; window is rolling.
@@ -846,6 +893,11 @@ function ContactDialog({ open, onClose }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [org, setOrg] = useState("");
+  const [role, setRole] = useState("");
+  const [orgType, setOrgType] = useState("");
+  const [engagement, setEngagement] = useState("");
+  const [timeline, setTimeline] = useState("");
+  const [investorBg, setInvestorBg] = useState("");
   const [intent, setIntent] = useState("");
   const [website, setWebsite] = useState(""); // honeypot — humans won't fill this
   const [submitting, setSubmitting] = useState(false);
@@ -856,8 +908,10 @@ function ContactDialog({ open, onClose }) {
   useEffect(() => {
     if (open) {
       openedAtRef.current = Date.now();
-      setName("");setEmail("");setOrg("");setIntent("");
-      setWebsite("");setError("");setSubmitting(false);setSubmitted(false);
+      setName("");setEmail("");setOrg("");setRole("");
+      setOrgType("");setEngagement("");setTimeline("");setInvestorBg("");
+      setIntent("");setWebsite("");setError("");
+      setSubmitting(false);setSubmitted(false);
       document.body.style.overflow = "hidden";
       const onKey = (e) => {if (e.key === "Escape") onClose();};
       window.addEventListener("keydown", onKey);
@@ -882,21 +936,36 @@ function ContactDialog({ open, onClose }) {
     // single browser hammering submissions.
     const rl = checkRateLimit();
     if (rl) { setError(rl); return; }
-    // Field-level validation
+    // Field-level validation — required fields are the bare minimum the
+    // triage team needs to route. The free-text "context" is now required
+    // too — at our stage, the human signal in a sentence or two is the
+    // single most useful filter for a triage call.
     if (!name.trim()) { setError("Please enter your name."); return; }
     if (!validEmail(email)) { setError("Please enter a valid email."); return; }
     if (!org.trim()) { setError("Please enter your organisation."); return; }
+    if (!role.trim()) { setError("Please enter your role at the organisation."); return; }
+    if (!orgType) { setError("Please pick the option that best describes your organisation."); return; }
+    if (!engagement) { setError("Please pick what you'd like to explore with OLM."); return; }
+    if (!intent.trim() || intent.trim().length < 20) {
+      setError("A line or two of context is required — what's the ask, in plain English."); return;
+    }
     // Length caps — payload probes try to exceed these to test the relay.
     if (name.length > FIELD_CAPS.name || email.length > FIELD_CAPS.email ||
-        org.length > FIELD_CAPS.org   || intent.length > FIELD_CAPS.intent) {
+        org.length > FIELD_CAPS.org   || role.length > FIELD_CAPS.role ||
+        intent.length > FIELD_CAPS.intent) {
       setError("Submission too long — please shorten your details."); return;
     }
     // Content gates — strip HTML, then check against link/spam patterns.
     const clean = {
-      name:   sanitiseText(name),
-      email:  sanitiseText(email),
-      org:    sanitiseText(org),
-      intent: sanitiseText(intent),
+      name:       sanitiseText(name),
+      email:      sanitiseText(email),
+      org:        sanitiseText(org),
+      role:       sanitiseText(role),
+      orgType:    orgType, // already from a fixed allow-list
+      engagement: engagement,
+      timeline:   timeline || "",
+      investorBg: orgType === "investor" ? (investorBg || "") : "",
+      intent:     sanitiseText(intent),
     };
     const spam = looksSpammy(clean);
     if (spam) { setError(spam); return; }
@@ -951,30 +1020,125 @@ function ContactDialog({ open, onClose }) {
             <h3 id="partner-h" className="partner-h" style={{ fontSize: "25px" }}>
               Request access to <span className="italic">more of our data.</span>
             </h3>
-            <p className="partner-sub">A short review — Once cleared, you'll receive access to capability briefs, roadmap details, and be contacted to trigger deeper discussions with the team.
-
-          </p>
+            <p className="partner-sub">
+              This isn't a contact form — it's a short qualification we use to
+              route serious enquiries (investors, partners, range users, press)
+              to the right OLM lead. Cleared requests receive capability briefs,
+              roadmap detail, and a direct line to the team. Two minutes; pick
+              what fits, leave the rest.
+            </p>
             <form className="partner-form" onSubmit={submit} noValidate>
               <div className="partner-hp" aria-hidden="true">
                 <label>Website <input type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
               </div>
-              <div className="partner-field">
-                <label htmlFor="pf-name">Name</label>
-                <input id="pf-name" type="text" autoComplete="name" maxLength={FIELD_CAPS.name} value={name} onChange={(e) => setName(e.target.value)} required />
+
+              {/* ── Identity ── */}
+              <div className="partner-row">
+                <div className="partner-field">
+                  <label htmlFor="pf-name">Name</label>
+                  <input id="pf-name" type="text" autoComplete="name" maxLength={FIELD_CAPS.name} value={name} onChange={(e) => setName(e.target.value)} required />
+                </div>
+                <div className="partner-field">
+                  <label htmlFor="pf-email">Work email</label>
+                  <input id="pf-email" type="email" autoComplete="email" maxLength={FIELD_CAPS.email} value={email} onChange={(e) => setEmail(e.target.value)} required />
+                </div>
               </div>
-              <div className="partner-field">
-                <label htmlFor="pf-email">Work email</label>
-                <input id="pf-email" type="email" autoComplete="email" maxLength={FIELD_CAPS.email} value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <div className="partner-row">
+                <div className="partner-field">
+                  <label htmlFor="pf-org">Organisation</label>
+                  <input id="pf-org" type="text" autoComplete="organization" maxLength={FIELD_CAPS.org} value={org} onChange={(e) => setOrg(e.target.value)} required />
+                </div>
+                <div className="partner-field">
+                  <label htmlFor="pf-role">Your role</label>
+                  <input id="pf-role" type="text" autoComplete="organization-title" maxLength={FIELD_CAPS.role}
+                    placeholder="e.g. CTO, Test Engineer, Programme Lead"
+                    value={role} onChange={(e) => setRole(e.target.value)} required />
+                </div>
               </div>
+
+              {/* ── Org type ── (chip radio) */}
+              <fieldset className="partner-fieldset">
+                <legend>Which best describes your organisation?</legend>
+                <div className="partner-chips">
+                  {PARTNER_ORG_TYPES.map(o => (
+                    <label key={o.v} className={"partner-chip" + (orgType === o.v ? " on" : "")}>
+                      <input type="radio" name="orgType" value={o.v}
+                        checked={orgType === o.v}
+                        onChange={() => setOrgType(o.v)} />
+                      <span>{o.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              {/* ── Engagement type ── */}
+              <fieldset className="partner-fieldset">
+                <legend>What would you like to explore with OLM?</legend>
+                <div className="partner-chips">
+                  {PARTNER_ENGAGEMENT.map(o => (
+                    <label key={o.v} className={"partner-chip" + (engagement === o.v ? " on" : "")}>
+                      <input type="radio" name="engagement" value={o.v}
+                        checked={engagement === o.v}
+                        onChange={() => setEngagement(o.v)} />
+                      <span>{o.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              {/* ── Optional sharpening signals ── */}
+              <fieldset className="partner-fieldset">
+                <legend>Timeline <span className="opt">(optional)</span></legend>
+                <div className="partner-chips">
+                  {PARTNER_TIMELINE.map(o => (
+                    <label key={o.v} className={"partner-chip" + (timeline === o.v ? " on" : "")}>
+                      <input type="radio" name="timeline" value={o.v}
+                        checked={timeline === o.v}
+                        onChange={() => setTimeline(timeline === o.v ? "" : o.v)} />
+                      <span>{o.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              {/* Investor-only follow-up. Renders inline when the user
+                  picks "Investor / fund" so the routing partner knows
+                  which conversation this is — without bloating the form
+                  for non-investor visitors. */}
+              {orgType === "investor" && (
+                <fieldset className="partner-fieldset">
+                  <legend>Where do you typically invest? <span className="opt">(optional)</span></legend>
+                  <div className="partner-chips">
+                    {PARTNER_INVESTOR_BG.map(o => (
+                      <label key={o.v} className={"partner-chip" + (investorBg === o.v ? " on" : "")}>
+                        <input type="radio" name="investorBg" value={o.v}
+                          checked={investorBg === o.v}
+                          onChange={() => setInvestorBg(investorBg === o.v ? "" : o.v)} />
+                        <span>{o.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+
               <div className="partner-field">
-                <label htmlFor="pf-org">Organisation</label>
-                <input id="pf-org" type="text" autoComplete="organization" maxLength={FIELD_CAPS.org} value={org} onChange={(e) => setOrg(e.target.value)} required />
+                <label htmlFor="pf-intent">Tell us a little more</label>
+                <textarea id="pf-intent" rows={4} maxLength={FIELD_CAPS.intent} required
+                  placeholder={
+                    orgType === "investor"
+                      ? "Fund focus, ticket size, what drew you to OLM, any relevant portfolio."
+                      : orgType === "press"
+                      ? "Outlet, angle, deadline, and what specifically you're hoping to cover."
+                      : "What you're working on, why OLM, and what a good first conversation looks like."
+                  }
+                  value={intent} onChange={(e) => setIntent(e.target.value)} />
+                <div className="partner-counter" aria-hidden="true">
+                  {intent.trim().length < 20
+                    ? `A sentence or two — ${Math.max(0, 20 - intent.trim().length)} characters to go.`
+                    : `${intent.length} / ${FIELD_CAPS.intent}`}
+                </div>
               </div>
-              <div className="partner-field">
-                <label htmlFor="pf-intent">Intent <span className="opt">(optional)</span></label>
-                <textarea id="pf-intent" rows={2} maxLength={FIELD_CAPS.intent} placeholder="One line on what you're exploring."
-              value={intent} onChange={(e) => setIntent(e.target.value)} />
-              </div>
+
               {error && <div className="partner-error">{error}</div>}
               <div className="partner-actions">
                 <button type="submit" className="btn btn-primary" disabled={submitting}>
