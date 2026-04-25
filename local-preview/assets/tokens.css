@@ -1,0 +1,245 @@
+/* =============================================================
+   OLM — Orbital Launch Means
+   Core tokens: color + type
+   ============================================================= */
+
+/* Inter — brand font, variable */
+@font-face {
+  font-family: 'Inter';
+  src: url('fonts/Inter-VariableFont_opsz_wght.ttf') format('truetype-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('fonts/Inter-Italic-VariableFont_opsz_wght.ttf') format('truetype-variations');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+/* spacing pad */
+
+:root {
+  /* ---------- COLOR: atmospheric descent palette ---------- */
+  /* Vertical journey from near-space (top) to Sardinian ground (bottom) */
+  --olm-near-space:       #000000; /* Layer 1 — black near-space */
+  --olm-deep-navy:        #05101f; /* Layer 2 — deep navy upper atmosphere */
+  --olm-atmospheric:      #0e2440; /* Layer 3a — rich blue operational sky */
+  --olm-sky:              #2b5a8f; /* Layer 3b — mid sky */
+  --olm-pale-sky:         #a8c4d9; /* Layer 4 — pale coastal approach */
+  --olm-med-light:        #e8c9a3; /* Layer 5 — warm Mediterranean ground */
+
+  /* ---------- COLOR: surface + ink ---------- */
+  --olm-bg:               var(--olm-near-space);
+  --olm-surface:          #0a1524;        /* elevated dark surface */
+  --olm-surface-2:        #0f1d30;        /* card surface */
+  --olm-ink:              #ffffff;        /* primary type · titles, labels */
+  --olm-ink-2:            #c9d3de;        /* secondary · paragraph body */
+  --olm-ink-3:            #8a96a4;        /* tertiary · captions, mono */
+  --olm-ink-4:            #5a6573;        /* quiet · dividers, disabled */
+  --olm-divider:          rgba(255,255,255,0.14);  /* soft grey divider */
+  --olm-divider-strong:   rgba(255,255,255,0.24);
+  --olm-scrim:            rgba(0,0,0,0.55);
+
+  /* ---------- COLOR: accents ---------- */
+  --olm-accent-red:       #e63946;        /* satellite/traffic dot only */
+  --olm-accent-red-dim:   rgba(230,57,70,0.65);
+
+  /* Light-surface tokens (for printed docs, white-background contexts) */
+  --olm-ink-dark:         #0a0a0a;
+  --olm-ink-dark-2:       rgba(10,10,10,0.72);
+  --olm-divider-dark:     rgba(10,10,10,0.14);
+  --olm-bg-light:         #ffffff;
+
+  /* ---------- TYPE ---------- */
+  --olm-font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --olm-font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Weights */
+  --olm-w-light: 300;
+  --olm-w-regular: 400;
+  --olm-w-medium: 500;
+  --olm-w-semibold: 600;
+  --olm-w-bold: 700;
+
+  /* Tracking */
+  --olm-tr-tight: -0.02em;
+  --olm-tr-normal: 0;
+  --olm-tr-wide: 0.08em;
+  --olm-tr-label: 0.18em;    /* uppercase operational labels */
+
+  /* Line-heights */
+  --olm-lh-display: 1.04;
+  --olm-lh-heading: 1.14;
+  --olm-lh-body:    1.55;
+  --olm-lh-tight:   1.2;
+
+  /* Scale (fluid) */
+  --olm-fs-display:    clamp(56px, 6.4vw, 96px);   /* hero */
+  --olm-fs-h1:         clamp(40px, 4.2vw, 64px);
+  --olm-fs-h2:         clamp(32px, 3.0vw, 44px);
+  --olm-fs-h3:         22px;
+  --olm-fs-lead:       20px;
+  --olm-fs-body:       16px;
+  --olm-fs-small:      14px;
+  --olm-fs-label:      12px;   /* uppercase operational labels */
+  --olm-fs-meta:       11px;
+
+  /* ---------- SPACING ---------- */
+  --olm-s-1: 4px;
+  --olm-s-2: 8px;
+  --olm-s-3: 12px;
+  --olm-s-4: 16px;
+  --olm-s-5: 24px;
+  --olm-s-6: 32px;
+  --olm-s-7: 48px;
+  --olm-s-8: 64px;
+  --olm-s-9: 96px;
+  --olm-s-10: 128px;
+
+  /* ---------- RADII ---------- */
+  --olm-r-0: 0px;
+  --olm-r-1: 2px;
+  --olm-r-2: 4px;   /* default — thin, precise */
+  --olm-r-3: 8px;
+  --olm-r-pill: 999px;
+
+  /* ---------- BORDERS ---------- */
+  --olm-border:        1px solid var(--olm-divider);
+  --olm-border-strong: 1px solid var(--olm-divider-strong);
+  --olm-hairline:      1px solid rgba(255,255,255,0.08);
+
+  /* ---------- ELEVATION ---------- */
+  /* OLM uses almost no shadows — the dark atmospheric ground does the work.
+     When needed, use a very soft, long, cool shadow. */
+  --olm-shadow-1: 0 1px 0 rgba(255,255,255,0.04) inset;
+  --olm-shadow-2: 0 8px 24px rgba(0,0,0,0.35);
+  --olm-shadow-3: 0 24px 64px rgba(0,0,0,0.5);
+
+  /* ---------- MOTION ---------- */
+  --olm-ease:        cubic-bezier(0.4, 0.0, 0.2, 1);   /* standard */
+  --olm-ease-out:    cubic-bezier(0.0, 0.0, 0.2, 1);
+  --olm-ease-in:     cubic-bezier(0.4, 0.0, 1.0, 1);
+  --olm-dur-fast:    120ms;
+  --olm-dur:         220ms;
+  --olm-dur-slow:    420ms;
+
+  /* ---------- LAYOUT ---------- */
+  --olm-maxw:         1200px;
+  --olm-maxw-narrow:  880px;
+  --olm-gutter:       24px;
+}
+
+/* =============================================================
+   Base + semantic typography
+   ============================================================= */
+
+html, body {
+  background: var(--olm-bg);
+  color: var(--olm-ink);
+  font-family: var(--olm-font-sans);
+  font-size: var(--olm-fs-body);
+  line-height: var(--olm-lh-body);
+  letter-spacing: var(--olm-tr-normal);
+  font-weight: var(--olm-w-regular);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.olm-display {
+  font-size: var(--olm-fs-display);
+  line-height: var(--olm-lh-display);
+  letter-spacing: var(--olm-tr-tight);
+  font-weight: var(--olm-w-semibold);
+  color: var(--olm-ink);
+  text-wrap: balance;
+}
+
+.olm-h1, h1 {
+  font-size: var(--olm-fs-h1);
+  line-height: var(--olm-lh-heading);
+  letter-spacing: var(--olm-tr-tight);
+  font-weight: var(--olm-w-semibold);
+  color: var(--olm-ink);
+  text-wrap: balance;
+}
+
+.olm-h2, h2 {
+  font-size: var(--olm-fs-h2);
+  line-height: var(--olm-lh-heading);
+  letter-spacing: var(--olm-tr-tight);
+  font-weight: var(--olm-w-semibold);
+  color: var(--olm-ink);
+}
+
+.olm-h3, h3 {
+  font-size: var(--olm-fs-h3);
+  line-height: var(--olm-lh-tight);
+  letter-spacing: var(--olm-tr-normal);
+  font-weight: var(--olm-w-semibold);
+  color: var(--olm-ink);
+}
+
+.olm-lead {
+  font-size: var(--olm-fs-lead);
+  line-height: var(--olm-lh-body);
+  color: var(--olm-ink-2);
+  font-weight: var(--olm-w-regular);
+}
+
+.olm-body, p {
+  font-size: var(--olm-fs-body);
+  line-height: var(--olm-lh-body);
+  color: var(--olm-ink-2);
+}
+
+.olm-small {
+  font-size: var(--olm-fs-small);
+  color: var(--olm-ink-2);
+}
+
+/* Uppercase operational label — "WHAT WE BUILD", "OUR LOCATION", "150 KM SPACE" */
+.olm-label {
+  font-size: var(--olm-fs-label);
+  font-weight: var(--olm-w-medium);
+  letter-spacing: var(--olm-tr-label);
+  text-transform: uppercase;
+  color: var(--olm-ink-3);
+}
+
+.olm-meta {
+  font-size: var(--olm-fs-meta);
+  letter-spacing: var(--olm-tr-wide);
+  color: var(--olm-ink-4);
+  text-transform: uppercase;
+}
+
+/* Italic emphasis — used sparingly on a single word like "Operational." or "gateway." */
+.olm-emph {
+  font-style: italic;
+  font-weight: var(--olm-w-regular);
+}
+
+/* Mono for altitudes, coordinates, tickers */
+code, .olm-mono {
+  font-family: var(--olm-font-mono);
+  font-size: 0.95em;
+  letter-spacing: 0;
+}
+
+/* Divider */
+.olm-divider {
+  border: 0;
+  border-top: var(--olm-border);
+  margin: var(--olm-s-7) 0;
+}
+
+/* Link */
+a {
+  color: var(--olm-ink);
+  text-decoration: none;
+  transition: opacity var(--olm-dur) var(--olm-ease);
+}
+a:hover { opacity: 0.72; }

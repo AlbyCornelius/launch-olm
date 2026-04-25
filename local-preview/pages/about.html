@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+
+
+<meta charset="utf-8">
+<title>About us — OLM</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- ─── Security & privacy metadata ───
+     Inline Content-Security-Policy that matches the site's actual asset
+     graph: 'self' (everything in /assets), 'unsafe-inline' + 'unsafe-eval'
+     (required by the inline Babel transpiler at runtime), and unpkg.com
+     (React + ReactDOM + Babel — pinned with SRI). Anything outside this
+     graph is blocked. Production should additionally set the same CSP as
+     a real HTTP header along with HSTS, X-Frame-Options, COOP, COEP,
+     Permissions-Policy, etc. — see SECURITY.md for the full set. -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://unpkg.com; form-action 'self' mailto:; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="robots" content="index, follow">
+<meta name="description" content="OLM — operator of Europe's first continental, test and suborbital launch complex, anchored in Sardinia. Authorisation in hand; orbital on the roadmap.">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="../assets/primitives.jsx"></script>
+<script type="text/babel" src="../assets/sections.jsx"></script>
+<script type="text/babel" src="../assets/page_shell.jsx"></script>
+
+<script type="text/babel">
+  // ───────── Org tree ─────────
+  // Minimalist, expandable organigram. Today it's a 1-founder → 3-report
+  // structure with placeholder avatars — once we have headshots and bios,
+  // swap the `photo` field for an asset path and fill `bio` / `linkedin`.
+  //
+  // Visual design: each node is a small card with an avatar circle, name,
+  // role, and a chevron that expands a short bio row beneath the tree.
+  // SVG connectors draw the tree lines so everything stays aligned even as
+  // cards resize.
+  const TEAM = [
+    { id: "founder", name: "Placeholder — Founder & CEO",
+      role: "Chief Executive", level: 0, parent: null,
+      photo: null, bio: "Short bio placeholder — 2–3 sentences on background, remit, and why this role exists.",
+      linkedin: "#" },
+    { id: "ops",  name: "Placeholder — Head of Operations",
+      role: "Operations & Range", level: 1, parent: "founder",
+      photo: null, bio: "Short bio placeholder — range operations, safety, campaign execution.",
+      linkedin: "#" },
+    { id: "tech", name: "Placeholder — Head of Technical",
+      role: "Propulsion & Test", level: 1, parent: "founder",
+      photo: null, bio: "Short bio placeholder — propulsion, qualification test, hardware programs.",
+      linkedin: "#" },
+    { id: "inst", name: "Placeholder — Head of Institutional",
+      role: "Regulatory & Partnerships", level: 1, parent: "founder",
+      photo: null, bio: "Short bio placeholder — regulatory sandbox, institutional relationships, EU programs.",
+      linkedin: "#" },
+  ];
+
+  function OrgTree() {
+    const { useState } = React;
+    const [openId, setOpenId] = useState(null);
+    const founder = TEAM.find(t => t.level === 0);
+    const reports = TEAM.filter(t => t.level === 1);
+    const toggle = (id) => setOpenId(cur => cur === id ? null : id);
+
+    return (
+      <div className="orgtree">
+        <div className="orgtree-top">
+          <OrgNode member={founder} open={openId === founder.id} onToggle={() => toggle(founder.id)} />
+        </div>
+
+        {/* SVG connector — drawn as a simple inverted "T" so the tree reads
+            cleanly at any width. Lines stroke-align to half-pixel for crisp
+            hairlines against the dark background. */}
+        <svg className="orgtree-connectors" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="50" y1="0" x2="50" y2="16" />
+          <line x1={100/6} y1="16" x2={500/6} y2="16" />
+          <line x1={100/6} y1="16" x2={100/6} y2="40" />
+          <line x1="50"    y1="16" x2="50"    y2="40" />
+          <line x1={500/6} y1="16" x2={500/6} y2="40" />
+        </svg>
+
+        <div className="orgtree-row">
+          {reports.map(m => (
+            <OrgNode key={m.id} member={m}
+              open={openId === m.id} onToggle={() => toggle(m.id)} />
+          ))}
+        </div>
+
+        {openId && (
+          <div className="orgtree-detail">
+            {(() => {
+              const m = TEAM.find(t => t.id === openId);
+              if (!m) return null;
+              return (
+                <>
+                  <div className="od-meta">
+                    <div className="od-role">{m.role}</div>
+                    <div className="od-name">{m.name}</div>
+                  </div>
+                  <p className="od-bio">{m.bio}</p>
+                  <div className="od-actions">
+                    <a className="od-link" href={m.linkedin} aria-label={`${m.name} profile`}>View profile →</a>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  function OrgNode({ member, open, onToggle }) {
+    return (
+      <button type="button"
+        className={"orgnode" + (open ? " is-open" : "")}
+        aria-expanded={open}
+        onClick={onToggle}>
+        <span className="on-avatar" aria-hidden="true">
+          {member.photo
+            ? <img src={member.photo} alt="" />
+            : <span className="on-avatar-placeholder">
+                {/* Minimalist monogram placeholder — replaced when a photo lands */}
+                ◦
+              </span>}
+        </span>
+        <span className="on-text">
+          <span className="on-role">{member.role}</span>
+          <span className="on-name">{member.name.replace(/^Placeholder\s*—\s*/, "")}</span>
+        </span>
+        <span className="on-chev" aria-hidden="true">{open ? "−" : "+"}</span>
+      </button>
+    );
+  }
+
+  function AboutPage() {
+    const principles = [
+      { n: "01", h: "Institutional by design",
+        p: "We build alongside regulators and public bodies, not around them. Licensing, safety, and sovereignty are first-class primitives." },
+      { n: "02", h: "Hardware-literate operators",
+        p: "Decades in propulsion testing, range safety, and aerospace program management. We run infrastructure like engineers, not landlords." },
+      { n: "03", h: "European by gravity",
+        p: "Sardinian footprint inside an existing restricted airspace and maritime envelope. Eastward trajectories cleared for short suborbital tests today; westward and broader corridors as authorisation broadens." },
+      { n: "04", h: "Cadence over ceremony",
+        p: "Testing is the backbone. We start small, prove cadence one campaign at a time, and let success expand the envelope." },
+    ];
+    return (
+      <Page title="About us — OLM">
+        <PageHead
+          eyebrow="01 / Who we are"
+          title={<>Operating the <Em>European</Em> approach to access.</>}
+          lead="OLM operates Europe's first continental test and suborbital launch complex — anchored in Sardinia. Authorisation in hand for first campaigns; a clear regulatory path to orbital flight."
+        />
+
+        <section className="band">
+          <div className="container">
+            <Reveal className="subpage-grid-2" style={{ alignItems: "start" }}>
+              <div>
+                <div className="sub-eyebrow">Our premise</div>
+                <h2 className="h2" style={{ maxWidth: "18ch" }}>
+                  An obvious location for an <Em>obvious need.</Em>
+                </h2>
+              </div>
+              <div>
+                <p className="lead">
+                  Dozens of European launcher, propulsion, and aerospace programs are moving toward flight — yet the continent still routes most qualification and launch work overseas. OLM brings it back onto European ground, end to end.
+                </p>
+                <p className="body" style={{ marginTop: 18 }}>
+                  We operate licensed sandbox infrastructure from central Italy: a single European platform where defence, aerospace, aviation, and drone programs come to test, develop, and iterate. Authorisation for first suborbital campaigns is in hand; broader envelopes — and orbital flight — are the regulatory work we do every day.
+                </p>
+              </div>
+            </Reveal>
+          </div>
+        </section>
+
+        <section className="band">
+          <div className="container">
+            <Reveal style={{ marginBottom: 28 }}>
+              <div className="sub-eyebrow">Leadership</div>
+              <h2 className="h2" style={{ maxWidth: "22ch" }}>
+                A small core team, <Em>operating</Em> the company.
+              </h2>
+              <p className="lead" style={{ maxWidth: "62ch", marginTop: 18 }}>
+                Photographs and full bios go live once each member clears their public-affairs review. Click any node to expand the placeholder; the structure stays the same as we fill it in.
+              </p>
+            </Reveal>
+            <Reveal>
+              <OrgTree/>
+            </Reveal>
+          </div>
+        </section>
+
+        <section className="band">
+          <div className="container">
+            <Reveal style={{ marginBottom: 32 }}>
+              <div className="sub-eyebrow">How we work</div>
+              <h2 className="h2" style={{ maxWidth: "22ch" }}>Four principles that shape every OLM site.</h2>
+            </Reveal>
+            <Reveal className="card-grid col-2">
+              {principles.map(p => (
+                <div key={p.n} className="tcard">
+                  <div className="tcard-num">{p.n}</div>
+                  <h3 className="tcard-h">{p.h}</h3>
+                  <p className="tcard-p">{p.p}</p>
+                </div>
+              ))}
+            </Reveal>
+          </div>
+        </section>
+
+        <section className="band">
+          <div className="container">
+            <Reveal style={{ marginBottom: 24 }}>
+              <div className="sub-eyebrow">At a glance</div>
+              <h2 className="h2" style={{ maxWidth: "18ch" }}>The company in numbers.</h2>
+            </Reveal>
+            <Reveal className="kv-list">
+              <div><span className="k">Founded</span><span className="v">2024 — Rome, Italy</span></div>
+              <div><span className="k">Legal form</span><span className="v">Orbital Launch Means S.r.l.</span></div>
+              <div><span className="k">Headquarters</span><span className="v">48 Via Antonio Gramsci, 00197 Rome</span></div>
+              <div><span className="k">Operations</span><span className="v">Elmas, Cagliari — Sardinia</span></div>
+              <div><span className="k">Regulatory posture</span><span className="v">Sandbox operator, Italy</span></div>
+              <div><span className="k">Current focus</span><span className="v">Propulsion test · qualification · suborbital flight · range services</span></div>
+            </Reveal>
+          </div>
+        </section>
+      </Page>
+    );
+  }
+  ReactDOM.createRoot(document.getElementById('root')).render(<AboutPage/>);
+</script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+# OLM — robots.txt
+# ─────────────────────────────────────────────────────────────────
+# This file ships with the public site. It does TWO things:
+#
+#   1. Allows standard search-engine crawlers (Googlebot, Bingbot,
+#      DuckDuckBot, etc.) full access — we want to be discoverable.
+#
+#   2. BLOCKS the major AI-training and content-harvesting bots from
+#      reading the site, with an emphasis on the /assets/ directory
+#      where our brand imagery, logos, and product photography live.
+#
+# robots.txt is voluntary. Well-behaved crawlers honour it; bad
+# actors don't. Real protection for high-value material lives behind
+# auth (see SECURITY.md → "Asset gating") and at the CDN/WAF layer
+# (User-Agent blocks at the edge). This file is the first wall, not
+# the last one.
+# ─────────────────────────────────────────────────────────────────
+
+# Sitemap
+Sitemap: https://launch-olm.com/sitemap.xml
+
+# ── Standard crawlers — full access ──
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: DuckDuckBot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+# ── AI training & content-harvesting bots — blocked ──
+# Anthropic
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: Claude-Web
+Disallow: /
+
+# OpenAI
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ChatGPT-User
+Disallow: /
+
+User-agent: OAI-SearchBot
+Disallow: /
+
+# Google AI training (separate from Googlebot search index)
+User-agent: Google-Extended
+Disallow: /
+
+# Common Crawl (used by many LLM training datasets)
+User-agent: CCBot
+Disallow: /
+
+# ByteDance
+User-agent: Bytespider
+Disallow: /
+
+# Meta
+User-agent: FacebookBot
+Disallow: /
+
+User-agent: Meta-ExternalAgent
+Disallow: /
+
+User-agent: Meta-ExternalFetcher
+Disallow: /
+
+# Perplexity
+User-agent: PerplexityBot
+Disallow: /
+
+User-agent: Perplexity-User
+Disallow: /
+
+# Cohere
+User-agent: cohere-ai
+Disallow: /
+
+User-agent: cohere-training-data-crawler
+Disallow: /
+
+# Amazon
+User-agent: Amazonbot
+Disallow: /
+
+# Apple AI training (separate from Applebot)
+User-agent: Applebot-Extended
+Disallow: /
+
+# Mistral
+User-agent: MistralAI-User
+Disallow: /
+
+# DeepSeek
+User-agent: DeepSeekBot
+Disallow: /
+
+# Misc scrapers and content harvesters
+User-agent: Diffbot
+Disallow: /
+
+User-agent: ImagesiftBot
+Disallow: /
+
+User-agent: Omgilibot
+Disallow: /
+
+User-agent: Omgili
+Disallow: /
+
+User-agent: Timpibot
+Disallow: /
+
+User-agent: Webzio-Extended
+Disallow: /
+
+User-agent: YouBot
+Disallow: /
+
+User-agent: PetalBot
+Disallow: /
+
+User-agent: SemrushBot
+Disallow: /
+
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: MJ12bot
+Disallow: /
+
+User-agent: DotBot
+Disallow: /
+
+# ── Default policy ──
+# Anything not named above gets crawl access by default. If you
+# need to lock the site down further (e.g. a staging deploy),
+# replace the block below with:
+#   User-agent: *
+#   Disallow: /
+User-agent: *
+Allow: /
+Crawl-delay: 2

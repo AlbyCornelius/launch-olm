@@ -1,0 +1,14 @@
+# OLM — security disclosure contact (RFC 9116)
+# https://www.rfc-editor.org/rfc/rfc9116
+# ─────────────────────────────────────────────────────────────────
+# If you've found a security issue with our site or systems, please
+# write to us using one of the contacts below. We commit to a first
+# response within 5 working days.
+# ─────────────────────────────────────────────────────────────────
+
+Contact: mailto:security@launch-olm.com
+Contact: mailto:contact@launch-olm.com
+Expires: 2027-04-25T00:00:00.000Z
+Preferred-Languages: en, it
+Canonical: https://launch-olm.com/.well-known/security.txt
+Policy: https://launch-olm.com/SECURITY.md

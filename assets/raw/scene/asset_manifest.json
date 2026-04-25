@@ -1,0 +1,211 @@
+{
+  "01_olm_header_logo": {
+    "crop_box_source_pixels": [
+      25,
+      20,
+      115,
+      75
+    ],
+    "raw_crop": "01_olm_header_logo_crop.png",
+    "transparent_cutout": "01_olm_header_logo_transparent.png",
+    "transparent_cutout_4x": "01_olm_header_logo_transparent_4x.png"
+  },
+  "02_moon": {
+    "crop_box_source_pixels": [
+      650,
+      115,
+      720,
+      180
+    ],
+    "raw_crop": "02_moon_crop.png",
+    "transparent_cutout": "02_moon_transparent.png",
+    "transparent_cutout_4x": "02_moon_transparent_4x.png"
+  },
+  "03_red_satellite_lights_space_layer": {
+    "crop_box_source_pixels": [
+      190,
+      75,
+      660,
+      335
+    ],
+    "raw_crop": "03_red_satellite_lights_space_layer_crop.png",
+    "transparent_cutout": "03_red_satellite_lights_space_layer_transparent.png",
+    "transparent_cutout_4x": "03_red_satellite_lights_space_layer_transparent_4x.png"
+  },
+  "04_icon_launch_infrastructure": {
+    "crop_box_source_pixels": [
+      38,
+      680,
+      82,
+      755
+    ],
+    "raw_crop": "04_icon_launch_infrastructure_crop.png",
+    "transparent_cutout": "04_icon_launch_infrastructure_transparent.png",
+    "transparent_cutout_4x": "04_icon_launch_infrastructure_transparent_4x.png"
+  },
+  "05_icon_launch_operations": {
+    "crop_box_source_pixels": [
+      205,
+      680,
+      255,
+      755
+    ],
+    "raw_crop": "05_icon_launch_operations_crop.png",
+    "transparent_cutout": "05_icon_launch_operations_transparent.png",
+    "transparent_cutout_4x": "05_icon_launch_operations_transparent_4x.png"
+  },
+  "06_icon_propulsion_testing": {
+    "crop_box_source_pixels": [
+      375,
+      680,
+      420,
+      755
+    ],
+    "raw_crop": "06_icon_propulsion_testing_crop.png",
+    "transparent_cutout": "06_icon_propulsion_testing_transparent.png",
+    "transparent_cutout_4x": "06_icon_propulsion_testing_transparent_4x.png"
+  },
+  "07_icon_payload_services": {
+    "crop_box_source_pixels": [
+      535,
+      680,
+      590,
+      755
+    ],
+    "raw_crop": "07_icon_payload_services_crop.png",
+    "transparent_cutout": "07_icon_payload_services_transparent.png",
+    "transparent_cutout_4x": "07_icon_payload_services_transparent_4x.png"
+  },
+  "08_suborbital_horizontal_plane": {
+    "crop_box_source_pixels": [
+      585,
+      978,
+      690,
+      1022
+    ],
+    "raw_crop": "08_suborbital_horizontal_plane_crop.png",
+    "transparent_cutout": "08_suborbital_horizontal_plane_transparent.png",
+    "transparent_cutout_4x": "08_suborbital_horizontal_plane_transparent_4x.png"
+  },
+  "09_high_altitude_military_drone": {
+    "crop_box_source_pixels": [
+      500,
+      1055,
+      595,
+      1095
+    ],
+    "raw_crop": "09_high_altitude_military_drone_crop.png",
+    "transparent_cutout": "09_high_altitude_military_drone_transparent.png",
+    "transparent_cutout_4x": "09_high_altitude_military_drone_transparent_4x.png"
+  },
+  "10_typhoon_class_fighter": {
+    "crop_box_source_pixels": [
+      645,
+      1135,
+      748,
+      1185
+    ],
+    "raw_crop": "10_typhoon_class_fighter_crop.png",
+    "transparent_cutout": "10_typhoon_class_fighter_transparent.png",
+    "transparent_cutout_4x": "10_typhoon_class_fighter_transparent_4x.png"
+  },
+  "11_commercial_aircraft_with_contrail": {
+    "crop_box_source_pixels": [
+      555,
+      1228,
+      690,
+      1272
+    ],
+    "raw_crop": "11_commercial_aircraft_with_contrail_crop.png",
+    "transparent_cutout": "11_commercial_aircraft_with_contrail_transparent.png",
+    "transparent_cutout_4x": "11_commercial_aircraft_with_contrail_transparent_4x.png"
+  },
+  "12_small_drone": {
+    "crop_box_source_pixels": [
+      502,
+      1352,
+      570,
+      1390
+    ],
+    "raw_crop": "12_small_drone_crop.png",
+    "transparent_cutout": "12_small_drone_transparent.png",
+    "transparent_cutout_4x": "12_small_drone_transparent_4x.png"
+  },
+  "13_ground_launch_site_cluster": {
+    "crop_box_source_pixels": [
+      390,
+      1468,
+      585,
+      1548
+    ],
+    "raw_crop": "13_ground_launch_site_cluster_crop.png",
+    "transparent_cutout": "13_ground_launch_site_cluster_transparent.png",
+    "transparent_cutout_4x": "13_ground_launch_site_cluster_transparent_4x.png"
+  },
+  "14_footer_olm_logo": {
+    "crop_box_source_pixels": [
+      350,
+      1692,
+      520,
+      1762
+    ],
+    "raw_crop": "14_footer_olm_logo_crop.png",
+    "transparent_cutout": "14_footer_olm_logo_transparent.png",
+    "transparent_cutout_4x": "14_footer_olm_logo_transparent_4x.png"
+  },
+  "15_icon_sovereign_access": {
+    "crop_box_source_pixels": [
+      52,
+      1595,
+      88,
+      1640
+    ],
+    "raw_crop": "15_icon_sovereign_access_crop.png",
+    "transparent_cutout": "15_icon_sovereign_access_transparent.png",
+    "transparent_cutout_4x": "15_icon_sovereign_access_transparent_4x.png"
+  },
+  "16_icon_built_for_frequency": {
+    "crop_box_source_pixels": [
+      248,
+      1595,
+      286,
+      1640
+    ],
+    "raw_crop": "16_icon_built_for_frequency_crop.png",
+    "transparent_cutout": "16_icon_built_for_frequency_transparent.png",
+    "transparent_cutout_4x": "16_icon_built_for_frequency_transparent_4x.png"
+  },
+  "17_icon_safety_reliability": {
+    "crop_box_source_pixels": [
+      438,
+      1595,
+      475,
+      1640
+    ],
+    "raw_crop": "17_icon_safety_reliability_crop.png",
+    "transparent_cutout": "17_icon_safety_reliability_transparent.png",
+    "transparent_cutout_4x": "17_icon_safety_reliability_transparent_4x.png"
+  },
+  "18_icon_strategic_advantage": {
+    "crop_box_source_pixels": [
+      640,
+      1595,
+      680,
+      1640
+    ],
+    "raw_crop": "18_icon_strategic_advantage_crop.png",
+    "transparent_cutout": "18_icon_strategic_advantage_transparent.png",
+    "transparent_cutout_4x": "18_icon_strategic_advantage_transparent_4x.png"
+  },
+  "19_linkedin_icon": {
+    "crop_box_source_pixels": [
+      750,
+      1712,
+      790,
+      1755
+    ],
+    "raw_crop": "19_linkedin_icon_crop.png",
+    "transparent_cutout": "19_linkedin_icon_transparent.png",
+    "transparent_cutout_4x": "19_linkedin_icon_transparent_4x.png"
+  }
+}

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<style data-omelette-injected>html,body{background:transparent}</style><script data-omelette-injected>(()=>{var A=["https://claude.ai","https://preview.claude.ai","https://eap-omelette.claude.ai"];var L=30000;var u=3000;document.addEventListener("DOMContentLoaded",()=>{const V=window.Babel;const $="om-src-id";if(V&&V.registerPlugin&&!(V.availablePlugins&&V.availablePlugins[$])){V.registerPlugin($,({types:Q})=>({visitor:{JSXOpeningElement(W,X){const K=W.node;if(K.name&&K.name.type==="JSXMemberExpression")return;for(let J=0;J<K.attributes.length;J++){const w=K.attributes[J];if(w.type==="JSXAttribute"&&w.name&&w.name.name==="data-om-id")return}const z=X.file&&X.file.opts&&X.file.opts.filename||"?";const k=K.loc&&K.loc.start;const C=`jsx:${z}:${K.start??0}:${k?k.line:0}:${k?k.column+1:0}`;K.attributes.push(Q.jsxAttribute(Q.jsxIdentifier("data-om-id"),Q.stringLiteral(C)))}}}))}const Z=["transform-react-jsx-source",$];document.querySelectorAll('script[type="text/babel"],script[type="text/jsx"]').forEach((Q,W)=>{const X=Q.getAttribute("data-plugins")||"";const K=Z.filter((z)=>X.indexOf(z)<0);if(K.length){Q.setAttribute("data-plugins",X?`${X},${K.join(",")}`:K.join(","))}if(!Q.hasAttribute("data-filename")){Q.setAttribute("data-filename",Q.getAttribute("src")||`inline-${W}`)}})});var b=window.parent;if(b&&b!==window){const V=(z,k)=>{try{b.postMessage({__omelette_log:true,type:z,data:k},"*")}catch{}};["log","warn","error"].forEach((z)=>{const k=console[z];console[z]=(...C)=>{const J=C.map((w)=>{try{return typeof w==="object"?JSON.stringify(w):String(w)}catch{try{return String(w)}catch{return"[unstringifiable]"}}}).join(" ");V(z,J);k.apply(console,C)}});window.addEventListener("error",(z)=>{const k=z.target;if(k&&k!==window&&k.tagName){const C=k.src||k.href||"";V("resource_error",`${k.tagName} failed to load: ${C}`)}else{V("error",`${z.message||"Unknown error"} at ${z.filename||"?"}:${z.lineno||0}:${z.colno||0}`)}},true);window.addEventListener("unhandledrejection",(z)=>{const k=z.reason;const C=k instanceof Error?`${k.message} ${k.stack}`:String(k);V("error",`Unhandled rejection: ${C}`)});const $=()=>{try{b.postMessage({type:"omelette:height",height:document.documentElement.scrollHeight},"*")}catch{}};if(document.readyState==="complete")$();else window.addEventListener("load",$);if(window.ResizeObserver)new ResizeObserver($).observe(document.documentElement);const Z={};let Q=0;window.claude={complete(z){return new Promise((k,C)=>{if(!A.length){C(new Error("claude.complete: no parent origin"));return}const J=`c${++Q}`;const w=()=>setTimeout(()=>{delete Z[J];C(new Error(`claude.complete: no data for ${L/1000}s`))},L);const Y=w();Z[J]={resolve:k,reject:C,text:"",t:Y,arm:w};try{for(const F of A){b.postMessage({__om_api:true,id:J,body:z},F)}}catch(F){clearTimeout(Y);delete Z[J];C(F)}})}};const W={};let X=0;window.omelette={writeFile:(z,k)=>new Promise((C,J)=>{if(!A.length){C();return}const w=`f${++X}`;const Y=setTimeout(()=>{delete W[w];C()},u);W[w]={resolve:C,reject:J,t:Y};try{for(const F of A){b.postMessage({__om_file:true,id:w,op:"write",path:z,content:k},F)}}catch{clearTimeout(Y);delete W[w];C()}})};const K=(z)=>{try{return JSON.stringify(z)}catch{return JSON.stringify(String(z))}};window.addEventListener("message",(z)=>{if(A.indexOf(z.origin)<0)return;if(z.source!==b)return;const k=z.data;if(!k)return;if(k.__om_file_r){const w=W[k.id];if(!w)return;clearTimeout(w.t);delete W[k.id];if(k.ok)w.resolve();else w.reject(new Error(k.error||"write failed"));return}if(k.__om_api_r){const w=Z[k.id];if(!w)return;if(k.error!=null){clearTimeout(w.t);delete Z[k.id];w.reject(new Error(k.error));return}if(k.chunk!=null){clearTimeout(w.t);w.t=w.arm();w.text+=k.chunk;return}if(k.done){clearTimeout(w.t);delete Z[k.id];w.resolve(k.text!=null?k.text:w.text);return}return}if(!k.__om_eval)return;const C=k;const J=(w)=>{z.source.postMessage({...w,__om_eval_r:1,id:C.id},z.origin)};try{const w=(0,eval)(C.code);if(w&&typeof w.then==="function"){w.then((Y)=>J({ok:1,v:K(Y)}),(Y)=>J({ok:0,e:String(Y)}))}else{J({ok:1,v:K(w)})}}catch(w){J({ok:0,e:String(w)})}})}})();
+</script>
+
+<meta charset="utf-8">
+<title>Contact — OLM</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- ─── Security & privacy metadata ───
+     Inline Content-Security-Policy that matches the site's actual asset
+     graph: 'self' (everything in /assets), 'unsafe-inline' + 'unsafe-eval'
+     (required by the inline Babel transpiler at runtime), and unpkg.com
+     (React + ReactDOM + Babel — pinned with SRI). Anything outside this
+     graph is blocked. Production should additionally set the same CSP as
+     a real HTTP header along with HSTS, X-Frame-Options, COOP, COEP,
+     Permissions-Policy, etc. — see SECURITY.md for the full set. -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://unpkg.com; form-action 'self' mailto:; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="robots" content="index, follow">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="../assets/primitives.jsx"></script>
+<script type="text/babel" src="../assets/sections.jsx"></script>
+<script type="text/babel" src="../assets/page_shell.jsx"></script>
+
+<script type="text/babel">
+  function ContactPage() {
+    const { useState } = React;
+    return (
+      <Page title="Contact — OLM">
+        <PageHead
+          eyebrow="06 / Contact"
+          title={<>Talk to the <Em>operator</Em>.</>}
+          lead="Every inbound is read by a real person on the campaign desk. We respond within 48 hours."
+        />
+
+        <section className="band">
+          <div className="container">
+            <div className="contact-grid">
+              <Reveal className="contact-col">
+                <div className="addr-row">
+                  <div className="addr-cell">
+                    <div className="sub-eyebrow">Headquarters</div>
+                    <h3 className="addr-h">Rome</h3>
+                    <address className="addr">
+                      Orbital Launch Means S.r.l.<br/>
+                      48 Via Antonio Gramsci<br/>
+                      00197 Rome, Italy
+                    </address>
+                  </div>
+                  <div className="addr-cell">
+                    <div className="sub-eyebrow">Operations</div>
+                    <h3 className="addr-h">Sardinia</h3>
+                    <address className="addr">
+                      OLM Operations<br/>
+                      Elmas - Cagliari<br/>
+                      09067, Sardinia, ITALY
+                    </address>
+                  </div>
+                </div>
+
+                <div className="sub-eyebrow" style={{ marginTop: 48 }}>Direct lines</div>
+                <ul className="direct-lines" style={{ marginTop: 32 }}>
+                  <li><span>Campaign desk</span><a href="mailto:contact@launch-olm.com">contact@launch-olm.com</a></li>
+                  <li><span>Press</span><a href="mailto:communication@launch-olm.com">communication@launch-olm.com</a></li>
+                </ul>
+
+                {/* Registrations — legal/procurement identifiers. Kept
+                    as a two-column definition list so each code sits
+                    flush with its label, matching the direct-lines row
+                    treatment. */}
+                <div className="sub-eyebrow" style={{ marginTop: 72 }}>Registrations</div>
+                <ul className="direct-lines" style={{ marginTop: 56 }}>
+                  <li><span>VAT · P.IVA</span><span>IT 15728921004</span></li>
+                  <li><span>ESA supplier</span><span>6000047392</span></li>
+                </ul>
+              </Reveal>
+
+              <Reveal className="contact-col">
+                <div className="sub-eyebrow">Send a note</div>
+                <ContactForm/>
+              </Reveal>
+            </div>
+          </div>
+        </section>
+      </Page>
+    );
+  }
+
+  function ContactForm() {
+    const { useState } = React;
+    const [sent, setSent] = useState(false);
+    const [form, setForm] = useState({ name: "", email: "", org: "", msg: "" });
+    const set = k => e => setForm({ ...form, [k]: e.target.value });
+    const submit = (e) => {
+      e.preventDefault();
+      try {
+        const key = "olm.contact";
+        const existing = JSON.parse(localStorage.getItem(key) || "[]");
+        existing.push({ ...form, at: new Date().toISOString() });
+        localStorage.setItem(key, JSON.stringify(existing));
+      } catch(_) {}
+      setSent(true);
+    };
+    if (sent) {
+      return (
+        <div className="form-ok">
+          <div className="form-ok-mark" aria-hidden="true">✓</div>
+          <h4>Received.</h4>
+          <p>Thanks — we'll reply within two working days. If your note is time-critical, email contact@launch-olm.com directly.</p>
+        </div>
+      );
+    }
+    return (
+      <form className="cform" onSubmit={submit} noValidate>
+        <label className="field">
+          <span>Your name</span>
+          <input required value={form.name} onChange={set("name")} />
+        </label>
+        <label className="field">
+          <span>Email</span>
+          <input type="email" required value={form.email} onChange={set("email")} />
+        </label>
+        <label className="field">
+          <span>Organisation</span>
+          <input value={form.org} onChange={set("org")} placeholder="Optional" />
+        </label>
+        <label className="field">
+          <span>What you're working on</span>
+          <textarea rows="6" required value={form.msg} onChange={set("msg")}
+            placeholder="A short paragraph is fine. Specifics help us route the note faster." />
+        </label>
+        <button type="submit" className="btn btn-primary">Send</button>
+        <div className="form-hint">
+          Contact submissions stay with the campaign desk. Not forwarded to third parties.
+        </div>
+      </form>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<ContactPage/>);
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp
+/tmp/
+*.tmp
+
+# Node (future)
+node_modules/
+dist/
+
+# Large raw source assets (kept locally, not in repo — too heavy)
+# The optimized versions in local-preview/ ARE committed
+assets/raw/backgrounds/
+assets/raw/renders/*.png
+!assets/raw/renders/transparent/
+assets/raw/scene/OLM_website_baseline_upscaled_4x.png
+assets/raw/scene/OLM_website_baseline_upscaled_2x.png
+
+# Reference page screenshots (large PNGs, not needed in repo)
+assets/references/pages/*.png
+
+# Claude Design background photos in reference (duplicated in local-preview)
+assets/references/claude-design-source/bg_descent_top.png
+assets/references/claude-design-source/bg_descent_bottom.png
