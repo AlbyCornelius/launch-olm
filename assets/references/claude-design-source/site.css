@@ -1587,19 +1587,23 @@ main.subpage { padding-top: 120px; }
   .orgtree-detail.member-card { padding: 22px 20px 20px; }
 }
 
-/* Header row: photo + identity */
+/* Header row: photo + identity. Tightened so the photo carries the visual
+   weight — portrait runs taller, frame is sharper, and the identity column
+   sits flush against it without dead air. As real headshots replace the
+   working images, this is the frame they live in. */
 .member-card .mc-head {
   display: grid;
-  grid-template-columns: 180px 1fr;
-  gap: 28px;
+  grid-template-columns: 220px 1fr;
+  gap: 32px;
   align-items: start;
 }
 .member-card .mc-photo {
-  width: 180px; height: 240px;
-  border-radius: 6px;
+  width: 220px; height: 300px;
+  border-radius: 4px;
   overflow: hidden;
   background: rgba(255,255,255,0.06);
-  border: 1px solid rgba(255,255,255,0.16);
+  border: 1px solid rgba(255,255,255,0.28);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.06) inset, 0 18px 40px -22px rgba(0,0,0,0.55);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
@@ -1610,39 +1614,39 @@ main.subpage { padding-top: 120px; }
   filter: saturate(0.92) contrast(1.02);
 }
 @media (max-width: 760px) {
-  .member-card .mc-head { grid-template-columns: 130px 1fr; gap: 20px; }
-  .member-card .mc-photo { width: 130px; height: 174px; }
+  .member-card .mc-head { grid-template-columns: 150px 1fr; gap: 22px; }
+  .member-card .mc-photo { width: 150px; height: 200px; }
 }
 .member-card .mc-initials {
   font-family: var(--olm-font-mono, ui-monospace, monospace);
   font-size: 22px; letter-spacing: 0.05em;
   color: rgba(255,255,255,0.6);
 }
-.member-card .mc-id { min-width: 0; padding-top: 4px; }
+.member-card .mc-id { min-width: 0; padding-top: 0; }
 .member-card .mc-role {
   font-family: var(--olm-font-mono, ui-monospace, monospace);
   font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
-  color: rgba(255,255,255,0.55);
-  margin-bottom: 6px;
+  color: rgba(255,255,255,0.62);
+  margin-bottom: 8px;
 }
 .member-card .mc-name {
   margin: 0;
-  font-size: 26px; line-height: 1.1; letter-spacing: -0.018em;
+  font-size: 30px; line-height: 1.05; letter-spacing: -0.02em;
   color: #fff; font-weight: 500;
 }
 .member-card .mc-title {
-  margin-top: 4px;
-  font-size: 14px; color: rgba(255,255,255,0.78);
+  margin-top: 6px;
+  font-size: 14.5px; color: rgba(255,255,255,0.78);
   font-style: italic;
 }
 .member-card .mc-tagline {
-  margin: 12px 0 0;
-  font-size: 14.5px; line-height: 1.55;
-  color: rgba(255,255,255,0.82);
-  max-width: 60ch;
+  margin: 14px 0 0;
+  font-size: 15px; line-height: 1.5;
+  color: rgba(255,255,255,0.88);
+  max-width: 56ch;
 }
 .member-card .mc-loc {
-  margin-top: 10px;
+  margin-top: 14px;
   font-family: var(--olm-font-mono, ui-monospace, monospace);
   font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
   color: rgba(255,255,255,0.5);
@@ -1653,14 +1657,19 @@ main.subpage { padding-top: 120px; }
    footer alone read as a clean "seat reserved" card. */
 .member-card .mc-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 36px;
-  margin-top: 28px;
-  padding-top: 24px;
+  grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.85fr);
+  gap: 40px;
+  margin-top: 22px;
+  padding-top: 20px;
   border-top: 1px solid rgba(255,255,255,0.08);
 }
+/* When there's no side rail (no education AND no credentials), the bio
+   takes the full width instead of leaving a phantom column. */
+.member-card .mc-body:not(:has(.mc-side)) {
+  grid-template-columns: 1fr;
+}
 @media (max-width: 860px) {
-  .member-card .mc-body { grid-template-columns: 1fr; gap: 28px; }
+  .member-card .mc-body { grid-template-columns: 1fr; gap: 24px; }
 }
 .member-card .mc-bio p {
   margin: 0 0 14px;
@@ -1677,6 +1686,128 @@ main.subpage { padding-top: 120px; }
   margin-top: 6px;
 }
 .member-card .mc-side-h:first-child { margin-top: 0; }
+
+/* Horizontal career timeline — runs full-width across the bottom of the
+/* ---- Career timeline (horizontal) ----
+   The horizontal career track runs full-width across the bottom of the
+   member card, taking the empty space below the photo+text upper grid.
+   Geometry note: the rail is a 1px hairline. Dots are 9×9 circles
+   positioned at the column's left edge, centred precisely on the rail
+   so the line passes through the middle of each dot — never above or
+   below. The cursor effect (handled in MemberCard JS) is purely a soft
+   text-brightening on the nearest node; no transforms touch the rail or
+   the dots, so the line cannot break visually. */
+.member-card .mc-tl-h-wrap {
+  margin-top: 28px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(255,255,255,0.10);
+}
+.member-card .mc-tl-h-head { margin-bottom: 18px; }
+.member-card .mc-tl-h {
+  position: relative;
+  padding: 22px 4px 6px;
+}
+/* Rail: 1px hairline at exactly y = 22px (= the timeline's top padding).
+   This y is the canonical "rail centre" — every dot's vertical centre
+   must match it. */
+.member-card .mc-tl-h-rail {
+  position: absolute;
+  left: 0; right: 0;
+  top: 22px;
+  height: 1px;
+  pointer-events: none;
+}
+.member-card .mc-tl-h-rail-svg {
+  width: 100%; height: 100%;
+  display: block;
+  overflow: visible;
+}
+.member-card .mc-tl-h-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  /* Even-spaced columns sized by node count. */
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.member-card .mc-tl-h-node {
+  position: relative;
+  /* Reserve room for the dot above the card text. The dot's centre
+     sits at y = 22px (matching the rail) and the card text starts at
+     y = 30px, leaving an 8px breathing gap below the rail. */
+  padding-top: 30px;
+  display: flex; flex-direction: column; align-items: flex-start;
+}
+/* Dot: 9×9 circle whose centre is locked to the rail centre.
+   The node's outer top sits at the OL's top edge — which is the
+   timeline root's padding-top (22px) downward. The rail centre is at
+   y = 22.5px from the timeline root. To centre a 9px dot on that
+   line, its top edge must be at y = 18px from the root — i.e. 4px
+   ABOVE the node's outer top. Hence top: -4px. */
+.member-card .mc-tl-h-dot {
+  position: absolute;
+  top: -4px;
+  left: 0;
+  width: 9px; height: 9px;
+  border-radius: 100px;
+  background: rgba(255,255,255,0.55);
+  /* No transition / no will-change — these dots are static. */
+}
+.member-card .mc-tl-h-node.is-current .mc-tl-h-dot {
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.14);
+}
+
+/* Soft cursor proximity effect — text brightening only.
+   The MemberCard component sets each .mc-tl-h-card's `opacity` directly
+   via inline style, based on cursor distance. CSS calc(var()) on opacity
+   wasn't reliably re-evaluating in the test browser, so we sidestep it
+   and write the final number to the element. The dots and the rail are
+   NEVER touched — they remain perfectly aligned. */
+.member-card .mc-tl-h-card {
+  font-size: 12.5px;
+  line-height: 1.45;
+  opacity: 0.78;
+  transition: opacity 220ms ease;
+}
+.member-card .mc-tl-h-year {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: rgba(255,255,255,0.85);
+  margin-bottom: 6px;
+  white-space: nowrap;
+}
+.member-card .mc-tl-h-title {
+  font-size: 13.5px;
+  letter-spacing: -0.005em;
+  color: #fff;
+  margin-bottom: 2px;
+}
+.member-card .mc-tl-h-org {
+  font-size: 12px;
+  color: rgba(255,255,255,0.72);
+}
+.member-card .mc-tl-h-place { color: rgba(255,255,255,0.45); }
+
+@media (max-width: 720px) {
+  /* On narrow screens the horizontal track stacks back to vertical pills.
+     We stop trying to balance columns and let each node sit on its own
+     row, dot left of the card. */
+  .member-card .mc-tl-h-list {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    gap: 14px;
+  }
+  .member-card .mc-tl-h-node {
+    padding-top: 0;
+    padding-left: 18px;
+  }
+  .member-card .mc-tl-h-rail { display: none; }
+  .member-card .mc-tl-h-dot { top: 4px; left: 0; }
+}
 
 .member-card .mc-timeline { list-style: none; margin: 0; padding: 0; }
 .member-card .mc-tl-row {
@@ -2555,3 +2686,127 @@ main.subpage { padding-top: 120px; }
 }
 .form-ok h4 { font-size: 18px; font-weight: 500; color: #fff; margin: 0 0 8px; letter-spacing: -0.01em; }
 .form-ok p { font-size: 14px; line-height: 1.55; color: rgba(255,255,255,0.72); margin: 0; }
+
+/* ───── Motion toggle ─────
+   A small, Apple-style switch placed in the header (compact) and footer
+   (slightly more verbose). Lets visitors disable the cursor-gravity field
+   site-wide. The control is intentionally quiet — same chrome weight as
+   the header nav links — but a hover/focus tooltip explains what it does
+   so it is never mysterious. */
+.motion-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  /* Sit on its own baseline against the surrounding nav links / footer
+     legal text; never inherit transforms from the cursor engine via the
+     data-no-gravity attribute set in JSX. */
+}
+.motion-switch {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  padding: 6px 4px;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 999px;
+  transition: opacity 180ms var(--olm-ease, ease);
+}
+.motion-switch:focus-visible {
+  outline: 1px solid rgba(255,255,255,0.5);
+  outline-offset: 4px;
+}
+.motion-switch-track {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.22);
+  transition: background 220ms var(--olm-ease, ease),
+              border-color 220ms var(--olm-ease, ease);
+  flex: none;
+}
+.motion-switch-knob {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.85);
+  transform: translateY(-50%);
+  transition: transform 280ms cubic-bezier(.2,.9,.3,1.35),
+              background 220ms var(--olm-ease, ease);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.25);
+}
+.motion-switch.is-on .motion-switch-track {
+  background: rgba(255,255,255,0.92);
+  border-color: rgba(255,255,255,0.92);
+}
+.motion-switch.is-on .motion-switch-knob {
+  transform: translate(12px, -50%);
+  background: #0b1220;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.35);
+}
+.motion-switch-label {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.62);
+  transition: color 180ms var(--olm-ease, ease);
+}
+.motion-switch:hover .motion-switch-label,
+.motion-switch.is-on .motion-switch-label { color: rgba(255,255,255,0.92); }
+
+/* Tooltip — appears below the switch on hover/focus, never on click. */
+.motion-tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  white-space: nowrap;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: rgba(255,255,255,0.78);
+  background: rgba(10,16,28,0.92);
+  border: 1px solid rgba(255,255,255,0.12);
+  padding: 7px 10px;
+  border-radius: 6px;
+  opacity: 0;
+  transform: translateY(-2px);
+  pointer-events: none;
+  transition: opacity 180ms var(--olm-ease, ease),
+              transform 220ms cubic-bezier(.2,.9,.3,1.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 5;
+  font-family: var(--olm-font-sans, system-ui, sans-serif);
+  font-weight: 400;
+}
+.motion-tip.open { opacity: 1; transform: translateY(0); }
+
+/* Header variant — sits inline with nav links, label suppressed at
+   smaller widths so it stays compact next to the CTA. */
+.motion-toggle-header { margin: 0 4px 0 6px; }
+.motion-toggle-header .motion-tip { top: calc(100% + 10px); right: 0; }
+
+/* Footer variant — slightly looser; the bottom row is uppercase, so we
+   keep the label there but softened. */
+.motion-toggle-footer .motion-tip { bottom: calc(100% + 10px); top: auto; right: 0; }
+
+@media (max-width: 1100px) {
+  .motion-toggle-header .motion-switch-label { display: none; }
+}
+@media (max-width: 1040px) {
+  /* Below ~1040px the header nav + Partner CTA need every horizontal pixel —
+     the toggle was squeezing "Partner with OLM" into a vertical letter
+     stack. Hide the header copy of the switch early; the footer one still
+     covers the user from this width down. */
+  .motion-toggle-header { display: none; }
+}
+@media (max-width: 720px) {
+  .site-footer .bottom .motion-toggle-footer { order: 3; }
+  .motion-toggle-footer .motion-tip { right: auto; left: 0; }
+}

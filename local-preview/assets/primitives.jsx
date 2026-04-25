@@ -394,6 +394,7 @@ function initPointerGravity() {
   let raf = null;
 
   const onMove = (e) => {
+    if (typeof window !== "undefined" && window.__pgEnabled === false) return;
     const vw = window.innerWidth || 1;
     const vh = window.innerHeight || 1;
     cx = (e.clientX - vw / 2) / (vw / 2);
@@ -483,6 +484,41 @@ function initPointerGravity() {
   window.addEventListener("pointermove", onMove, { passive: true });
   window.addEventListener("pointerleave", onLeave, { passive: true });
   window.addEventListener("blur", onLeave);
+
+  /* ── Public enable/disable hook ──
+     The site exposes a "Motion" toggle (header + footer) so visitors can
+     turn the cursor-gravity field off if it bothers them. When disabled
+     we wipe every enrolled element's transform back to its base, ignore
+     pointermove, and stop scheduling frames until re-enabled. We never
+     unbind listeners — flipping back on must be instant. */
+  const setEnabled = (on) => {
+    if (window.__pgEnabled === on) return;
+    window.__pgEnabled = on;
+    if (!on) {
+      cx = 0; cy = 0; active = false;
+      // Reset every enrolled element to its captured base transform so
+      // nothing is left visually leaning when the engine is paused.
+      for (const it of items) {
+        const base = it.node.__pgBaseTransform || "";
+        it.tx = it.ty = it.x = it.y = 0;
+        if (it.mode === "rotate") { it.ra = 0; it.r = 0; }
+        it.node.style.transform = base;
+      }
+      if (raf != null) { cancelAnimationFrame(raf); raf = null; }
+    } else {
+      // Wake the loop so it picks up the current cursor position next move.
+      if (raf == null) raf = requestAnimationFrame(tick);
+    }
+    try { window.dispatchEvent(new CustomEvent("olm:motion-changed", { detail: { on } })); } catch (_) {}
+  };
+  window.__pgEnabled = true;
+  window.__pgSetEnabled = setEnabled;
+
+  // Honour persisted preference set before the engine booted.
+  try {
+    const stored = localStorage.getItem("olm_motion");
+    if (stored === "off") setEnabled(false);
+  } catch (_) {}
 }
 
 if (typeof window !== "undefined") {
@@ -491,6 +527,74 @@ if (typeof window !== "undefined") {
   } else {
     initPointerGravity();
   }
+}
+
+// ───────── Motion toggle ─────────
+// Apple-style switch that lets visitors disable the cursor-gravity field
+// (the soft pull text/blocks/vehicles get from the cursor) site-wide.
+// Default ON; preference is persisted in localStorage("olm_motion") and
+// honoured by the gravity engine on every page load.
+//
+// Variants: "header" (compact icon + tiny label, sits in the top bar) and
+// "footer" (slightly more verbose row in the lower chrome). Both write
+// the same key, so flipping in one place updates the other live via the
+// "olm:motion-changed" event the engine dispatches.
+function MotionToggle({ variant = "header" }) {
+  const [on, setOn] = useState(true);
+  const [explain, setExplain] = useState(false);
+
+  // Hydrate from storage + engine state once mounted (default ON).
+  useEffect(() => {
+    let initial = true;
+    try {
+      const stored = localStorage.getItem("olm_motion");
+      if (stored === "off") initial = false;
+    } catch (_) {}
+    setOn(initial);
+    // Sync engine in case this component mounted before primitives' boot
+    // path read the same value (race-safe — setEnabled is idempotent).
+    if (typeof window !== "undefined" && window.__pgSetEnabled) {
+      window.__pgSetEnabled(initial);
+    }
+    const onChange = (e) => setOn(!!(e.detail && e.detail.on));
+    window.addEventListener("olm:motion-changed", onChange);
+    return () => window.removeEventListener("olm:motion-changed", onChange);
+  }, []);
+
+  const toggle = () => {
+    const next = !on;
+    setOn(next);
+    try { localStorage.setItem("olm_motion", next ? "on" : "off"); } catch (_) {}
+    if (typeof window !== "undefined" && window.__pgSetEnabled) {
+      window.__pgSetEnabled(next);
+    }
+  };
+
+  return (
+    <div className={"motion-toggle motion-toggle-" + variant} data-no-gravity>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={`Cursor-reactive motion ${on ? "on" : "off"}`}
+        className={"motion-switch" + (on ? " is-on" : "")}
+        onClick={toggle}
+        onMouseEnter={() => setExplain(true)}
+        onMouseLeave={() => setExplain(false)}
+        onFocus={() => setExplain(true)}
+        onBlur={() => setExplain(false)}>
+        <span className="motion-switch-track" aria-hidden="true">
+          <span className="motion-switch-knob" />
+        </span>
+        <span className="motion-switch-label">Motion</span>
+      </button>
+      <span className={"motion-tip" + (explain ? " open" : "")} role="tooltip" aria-hidden={!explain}>
+        {on
+          ? "Subtle cursor reactivity is on. Tap to calm the page."
+          : "Page is calm. Tap to bring back the cursor reactivity."}
+      </span>
+    </div>
+  );
 }
 
 // ───────── Header with scroll state ─────────
@@ -549,6 +653,7 @@ function Header() {
       </a>
       <nav>
         {nav.map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}
+        <MotionToggle variant="header" />
         <a href="#contact" className="btn btn-outline desktop-cta" style={{ marginLeft: 8 }}
         onClick={openPartner}>
           <span>Partner with OLM</span>
@@ -903,4 +1008,4 @@ function PartnerDialogHost() {
   return <ContactDialog open={open} onClose={() => setOpen(false)} />;
 }
 
-Object.assign(window, { Em, Label, Button, Reveal, Header, AltitudeRail, ContactDialog, PartnerDialogHost });
+Object.assign(window, { Em, Label, Button, Reveal, Header, MotionToggle, AltitudeRail, ContactDialog, PartnerDialogHost });

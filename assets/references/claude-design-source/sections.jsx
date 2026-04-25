@@ -484,6 +484,7 @@ function SiteFooter() {
         </div>
         <div className="bottom">
           <span>© 2026 OLM — Orbital Launch Means S.r.l.</span>
+          <MotionToggle variant="footer" />
           <span className="legal">
             <a href={legalHref("privacy.html")}>Privacy</a>
             <a href={legalHref("cookies.html")}>Cookies</a>

@@ -140,40 +140,51 @@
     .alt-row-guide { display: none; }
   }
 
-  /* Sounding rocket overlaid on the services hero. Positioned upper-right,
-     tilted slightly right of vertical to read as climbing on a curve. */
-  .services-hero-wrap { position: relative; }
-  .services-hero-rocket {
+  /* Sounding rocket — climbing toward the altitude band section as if
+     headed to suborbit. Anchored to the altitude band wrapper, top-right,
+     smaller than the hero version to read as further away / higher up.
+
+     The OUTER wrapper carries position + the gentle ascent float so the
+     cursor-gravity engine can still own the inner <img>'s transform
+     (it reads the inline `transform: rotate(8deg)` as the base and layers
+     translate/yaw on top). Keeping animation on the wrapper avoids the
+     keyframe stomping the cursor lean every frame. */
+  .alt-band-wrap { position: relative; }
+  .services-hero-rocket-wrap {
     position: absolute;
-    top: 160px;
-    right: 8%;
-    width: 80px;
-    height: auto;
-    transform: rotate(8deg);
-    transform-origin: 50% 70%;
+    top: 320px;
+    right: 6%;
+    width: 44px;
     pointer-events: none;
     z-index: 1;
-    filter:
-      drop-shadow(0 10px 22px rgba(8, 14, 26, 0.38))
-      drop-shadow(0 2px 6px rgba(255, 255, 255, 0.05))
-      saturate(0.95)
-      brightness(1.02);
-    opacity: 0.95;
     animation: services-hero-rocket-float 14s ease-in-out infinite;
     will-change: transform;
   }
+  .services-hero-rocket {
+    display: block;
+    width: 100%;
+    height: auto;
+    transform-origin: 50% 70%;
+    filter:
+      drop-shadow(0 8px 16px rgba(8, 14, 26, 0.42))
+      drop-shadow(0 2px 6px rgba(255, 255, 255, 0.05))
+      saturate(0.95)
+      brightness(1.02);
+    opacity: 0.92;
+    will-change: transform;
+  }
   @keyframes services-hero-rocket-float {
-    0%,100% { transform: rotate(8deg) translate(-2px, -3px); }
-    50%     { transform: rotate(8deg) translate(2px, 3px); }
+    0%,100% { transform: translate(-2px, -3px); }
+    50%     { transform: translate(2px, 3px); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .services-hero-rocket { animation: none; }
+    .services-hero-rocket-wrap { animation: none; }
   }
   @media (max-width: 1100px) {
-    .services-hero-rocket { width: 60px; right: 5%; top: 120px; }
+    .services-hero-rocket-wrap { width: 36px; right: 5%; top: 320px; }
   }
   @media (max-width: 760px) {
-    .services-hero-rocket { display: none; }
+    .services-hero-rocket-wrap { display: none; }
   }
 </style>
 </head>
@@ -248,20 +259,11 @@
     ];
     return (
       <Page title="Services — OLM">
-        <div className="services-hero-wrap">
-          <PageHead
-            eyebrow="02 / Services"
-            title={<>Infrastructure, <Em>operated.</Em></>}
-            lead="A single operating surface for the full European mission lifecycle — from propulsion test through payload integration to flight. Every service is staffed, scheduled, and licensed against published manuals."
-          />
-          <img
-            className="services-hero-rocket"
-            src="../assets/vehicles/sounding-rocket.png"
-            alt="Sounding rocket on suborbital ascent"
-            loading="lazy"
-            decoding="async"
-          />
-        </div>
+        <PageHead
+          eyebrow="02 / Services"
+          title={<>Infrastructure, <Em>operated.</Em></>}
+          lead="A single operating surface for the full European mission lifecycle — from propulsion test through payload integration to flight. Every service is staffed, scheduled, and licensed against published manuals."
+        />
 
         <section className="band">
           <div className="container">
@@ -281,7 +283,17 @@
         </section>
 
         {/* ─── Altitude band — vehicle rows (moved from applications) ─── */}
-        <section className="band">
+        <section className="band alt-band-wrap">
+          <div className="services-hero-rocket-wrap" aria-hidden="true">
+            <img
+              className="services-hero-rocket"
+              src="../assets/vehicles/sounding-rocket.png"
+              alt="Sounding rocket on suborbital ascent"
+              loading="lazy"
+              decoding="async"
+              style={{ transform: "rotate(8deg)" }}
+            />
+          </div>
           <div className="container">
             <Reveal className="alt-head-grid">
               <h2 className="h2">
