@@ -349,6 +349,21 @@ header.site { z-index: 100; }
 .btn-primary:hover { background: rgba(255,255,255,0.88); opacity: 1; }
 .btn-outline { background: transparent; color: #fff; }
 .btn-outline:hover { background: #fff; color: #000; opacity: 1; }
+
+/* Header-scoped override — the "Partner with OLM" CTA in the top nav is
+   a permanent white chip (not a hover-reveal). Hover/press animations
+   from the global micro-interaction layer still apply (lift + spring). */
+.btn-outline.desktop-cta {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+}
+.btn-outline.desktop-cta:hover {
+  background: #fff;
+  color: #000;
+  border-color: #fff;
+  opacity: 1;
+}
 .btn-on-light { border-color: #0a0a0a; color: #0a0a0a; background: transparent; }
 .btn-on-light:hover { background: #0a0a0a; color: #fff; opacity: 1; }
 .btn-ghost { border: none; padding: 10px 0; color: rgba(255,255,255,0.72); }
@@ -643,11 +658,6 @@ hr.rule.on-light { border-top-color: rgba(10,10,10,0.14); }
   color: #fff;
 }
 .service .copy { font-size: 14px; line-height: 1.55; color: rgba(255,255,255,0.72); margin: 0; }
-.service .more {
-  margin-top: auto; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase;
-  color: rgba(255,255,255,0.5);
-  display: inline-flex; align-items: center; gap: 8px;
-}
 @media (max-width: 960px) {
   .services { grid-template-columns: repeat(2, 1fr); }
   .service:nth-child(2) { border-right: none; }
@@ -967,14 +977,14 @@ a.partner-slot:hover img { opacity: 1; }
   width: 100%;
 }
 .site-footer .top {
-  display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 72px;
+  display: grid; grid-template-columns: 1fr 1fr 1fr 360px; gap: 72px;
   padding-bottom: 22px; border-bottom: 1px solid rgba(255,255,255,0.18);
   align-items: center;
 }
 .site-footer .footer-brand {
-  display: inline-flex; align-items: center; justify-self: end;
+  display: inline-flex; align-items: center; justify-self: center;
   padding: 8px;
-  transform-origin: right center;
+  transform-origin: center;
   transition: opacity 160ms var(--olm-ease),
               transform 420ms cubic-bezier(.2, .9, .3, 1.4);
   will-change: transform;
@@ -990,19 +1000,19 @@ a.partner-slot:hover img { opacity: 1; }
 .site-footer .footer-brand img {
   height: 220px; width: auto; display: block; opacity: 1;
   /* Optical correction: the asterisk/star sits to the upper-right of the
-     wordmark, throwing the visual centre slightly right of geometric centre.
-     Nudge the lockup left so it reads as centred within its grid cell. */
-  transform: translateX(-14px);
+     wordmark, biasing the visual centre rightward. Small left nudge so the
+     lockup reads as truly centred within its grid cell. */
+  transform: translateX(-12px);
   transition: transform 420ms cubic-bezier(.2, .9, .3, 1.4),
               filter 240ms var(--olm-ease);
   filter: drop-shadow(0 4px 18px rgba(0,0,0,0.5));
 }
 .site-footer .footer-brand:hover img {
-  transform: translateX(-14px) scale(1.05);
+  transform: translateX(-12px) scale(1.05);
   filter: drop-shadow(0 10px 28px rgba(0,0,0,0.65));
 }
 .site-footer .footer-brand:active img {
-  transform: translateX(-14px) scale(0.96);
+  transform: translateX(-12px) scale(0.96);
   transition-duration: 110ms;
 }
 .site-footer .mark img { height: 48px; width: auto; margin-bottom: 22px; }
@@ -1285,6 +1295,11 @@ main.subpage { padding-top: 120px; }
   margin: 0;
 }
 .subpage .band { padding: 64px 40px; }
+/* Tight join: the first band immediately after the page head shouldn't
+   restate the head's bottom padding — close the gap so a right-aligned
+   block (e.g. About's "A small core team") reads as a near-sibling of
+   the page title rather than a separate stanza. */
+.subpage-head + .band { padding-top: 16px; }
 .subpage-grid-2 {
   display: grid; grid-template-columns: 1fr 1fr; gap: 64px;
   align-items: start;
@@ -1433,7 +1448,7 @@ main.subpage { padding-top: 120px; }
   max-width: 960px; margin: 0 auto;
 }
 .orgtree-top { display: flex; justify-content: center; }
-.orgtree-top .orgnode { min-width: 280px; }
+.orgtree-top .orgnode { width: 320px; }
 .orgtree-connectors {
   display: block;
   width: 66%; max-width: 620px;
@@ -1460,15 +1475,26 @@ main.subpage { padding-top: 120px; }
   box-sizing: border-box;
   cursor: pointer;
   display: grid;
-  grid-template-columns: 40px 1fr auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
   gap: 14px;
-  padding: 14px 16px;
+  padding: 16px 18px;
+  /* Uniform shape across every tile so the row reads as a clean grid and
+     each tile leans on the cursor identically — the previous behaviour had
+     widths driven by content (280 vs 307) which made adjacent tiles
+     appear to "react" when only one was actually drifting. */
+  width: 100%;
+  min-height: 92px;
   border: var(--on-bw) solid var(--on-border);
   background: var(--on-bg);
   border-radius: 2px;
   transition: border-color 180ms var(--olm-ease), background 180ms var(--olm-ease), transform 220ms var(--olm-ease);
 }
+/* Stop inner text atoms from running their own letter-lean inside a tile
+   that is already drifting as a unit. Two transforms layered on a tiny
+   tile read as jitter; one whole-tile drift reads as a clean, deliberate
+   lean. data-no-gravity opts the descendants out of the cursor engine
+   entirely (drift, letter, rotate). */
 .orgnode:hover,
 .orgnode:focus-visible { border-color: var(--on-border-h); background: var(--on-bg-h); }
 .orgnode.is-open { border-color: rgba(255,255,255,0.72); background: rgba(255,255,255,0.08); }
@@ -1540,6 +1566,228 @@ main.subpage { padding-top: 120px; }
   transition: color 180ms, border-color 180ms;
 }
 .orgtree-detail .od-link:hover { color: #fff; border-color: #fff; }
+
+/* ─── Member detail card ───
+   Replaces the simple two-column placeholder. Used for every org-tree
+   member: a header row with photo + identity, an optional body with bio
+   narrative + career timeline + education + credentials, and a footer
+   with the LinkedIn link. Same template across all members — adding new
+   people is a data edit, not a layout edit. */
+.orgtree-detail.member-card {
+  margin-top: 28px;
+  padding: 32px 36px 28px;
+  display: block; /* override the legacy 2-col grid */
+  border: 1px solid rgba(255,255,255,0.16);
+  border-left: 1px solid rgba(255,255,255,0.42);
+  background: linear-gradient(180deg, rgba(255,255,255,0.035), rgba(255,255,255,0.015));
+  border-radius: 2px;
+  animation: olm-fade-up 320ms var(--olm-ease);
+}
+@media (max-width: 760px) {
+  .orgtree-detail.member-card { padding: 22px 20px 20px; }
+}
+
+/* Header row: photo + identity */
+.member-card .mc-head {
+  display: grid;
+  grid-template-columns: 180px 1fr;
+  gap: 28px;
+  align-items: start;
+}
+.member-card .mc-photo {
+  width: 180px; height: 240px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.16);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.member-card .mc-photo img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  /* Default face-focus: portraits frame full pose, faces sit upper third. */
+  object-position: 50% 22%;
+  filter: saturate(0.92) contrast(1.02);
+}
+@media (max-width: 760px) {
+  .member-card .mc-head { grid-template-columns: 130px 1fr; gap: 20px; }
+  .member-card .mc-photo { width: 130px; height: 174px; }
+}
+.member-card .mc-initials {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 22px; letter-spacing: 0.05em;
+  color: rgba(255,255,255,0.6);
+}
+.member-card .mc-id { min-width: 0; padding-top: 4px; }
+.member-card .mc-role {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  margin-bottom: 6px;
+}
+.member-card .mc-name {
+  margin: 0;
+  font-size: 26px; line-height: 1.1; letter-spacing: -0.018em;
+  color: #fff; font-weight: 500;
+}
+.member-card .mc-title {
+  margin-top: 4px;
+  font-size: 14px; color: rgba(255,255,255,0.78);
+  font-style: italic;
+}
+.member-card .mc-tagline {
+  margin: 12px 0 0;
+  font-size: 14.5px; line-height: 1.55;
+  color: rgba(255,255,255,0.82);
+  max-width: 60ch;
+}
+.member-card .mc-loc {
+  margin-top: 10px;
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.5);
+}
+
+/* Body: bio narrative + side rail with timeline / education / creds.
+   Hidden entirely on placeholder seats (no full bio yet) — the head +
+   footer alone read as a clean "seat reserved" card. */
+.member-card .mc-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 36px;
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+@media (max-width: 860px) {
+  .member-card .mc-body { grid-template-columns: 1fr; gap: 28px; }
+}
+.member-card .mc-bio p {
+  margin: 0 0 14px;
+  font-size: 14.5px; line-height: 1.65;
+  color: rgba(255,255,255,0.78);
+}
+.member-card .mc-bio p:last-child { margin-bottom: 0; }
+
+.member-card .mc-side { display: flex; flex-direction: column; gap: 14px; }
+.member-card .mc-side-h {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 9.5px; letter-spacing: 0.24em; text-transform: uppercase;
+  color: rgba(255,255,255,0.5);
+  margin-top: 6px;
+}
+.member-card .mc-side-h:first-child { margin-top: 0; }
+
+.member-card .mc-timeline { list-style: none; margin: 0; padding: 0; }
+.member-card .mc-tl-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 14px;
+  padding: 10px 0 12px 14px;
+  border-left: 1px solid rgba(255,255,255,0.12);
+}
+.member-card .mc-tl-row::before {
+  content: ""; position: absolute;
+  left: -3px; top: 18px;
+  width: 5px; height: 5px;
+  border-radius: 100px;
+  background: rgba(255,255,255,0.55);
+}
+.member-card .mc-tl-row:first-child::before {
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(255,255,255,0.12);
+}
+.member-card .mc-tl-year {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.14em;
+  color: rgba(255,255,255,0.65);
+  padding-top: 2px;
+  white-space: nowrap;
+}
+.member-card .mc-tl-title {
+  font-size: 13.5px; color: rgba(255,255,255,0.94);
+  letter-spacing: -0.005em;
+  margin-bottom: 2px;
+}
+.member-card .mc-tl-org {
+  font-size: 12px; color: rgba(255,255,255,0.62);
+  line-height: 1.45;
+}
+.member-card .mc-tl-place { color: rgba(255,255,255,0.45); }
+
+.member-card .mc-edu { list-style: none; margin: 0; padding: 0; }
+.member-card .mc-edu-row {
+  padding: 8px 0 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.member-card .mc-edu-row:last-child { border-bottom: none; padding-bottom: 0; }
+.member-card .mc-edu-school {
+  font-size: 13px; color: rgba(255,255,255,0.92);
+  letter-spacing: -0.005em;
+}
+.member-card .mc-edu-degree {
+  font-size: 12px; color: rgba(255,255,255,0.62);
+  line-height: 1.45;
+  margin-top: 2px;
+}
+.member-card .mc-edu-years {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 9.5px; letter-spacing: 0.16em;
+  color: rgba(255,255,255,0.45);
+  margin-top: 3px;
+}
+
+.member-card .mc-creds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.member-card .mc-cred {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.78);
+  border: 1px solid rgba(255,255,255,0.22);
+  padding: 5px 9px;
+  border-radius: 2px;
+}
+
+.member-card .mc-foot {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  display: flex; justify-content: flex-end; align-items: center;
+}
+.member-card.member-card--full .mc-foot { margin-top: 22px; }
+.member-card .mc-linkedin {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+  color: rgba(255,255,255,0.78);
+  text-decoration: none;
+  border: 1px solid rgba(255,255,255,0.22);
+  padding: 8px 14px;
+  border-radius: 2px;
+  transition: color 180ms, border-color 180ms, background 180ms;
+}
+.member-card .mc-linkedin:hover {
+  color: #fff; border-color: #fff;
+  background: rgba(255,255,255,0.06);
+}
+.member-card .mc-linkedin svg { opacity: 0.78; }
+.member-card .mc-linkedin:hover svg { opacity: 1; }
+.member-card .mc-linkedin--off {
+  color: rgba(255,255,255,0.4);
+  border-color: rgba(255,255,255,0.12);
+  cursor: default;
+}
+
+/* OrgNode tweak: the founder card now shows title (large) + name (smaller)
+   when both are present, so the placeholder-style "Founder & CEO" headline
+   reads first and the actual person's name sits below. */
+.orgnode .on-sub {
+  font-family: var(--olm-font-mono, ui-monospace, monospace);
+  font-size: 9.5px; letter-spacing: 0.18em; text-transform: uppercase;
+  color: rgba(255,255,255,0.55);
+  margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 
 @keyframes olm-fade-up {
   from { opacity: 0; transform: translateY(6px); }

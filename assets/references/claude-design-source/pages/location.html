@@ -11,43 +11,44 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="format-detection" content="telephone=no">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://unpkg.com; form-action 'self' mailto:; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://unpkg.com; frame-src 'self'; form-action 'self' mailto:; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="robots" content="index, follow">
 <meta name="description" content="OLM's launch gateway — an interactive wireframe of the Sardinian footprint, its airspace envelope, and its trajectory to European programs.">
 <link rel="stylesheet" href="../assets/tokens.css">
 <link rel="stylesheet" href="../assets/site.css">
-<link rel="stylesheet" href="../assets/globe.css">
 <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/d3@7.9.0/dist/d3.min.js" crossorigin="anonymous"></script>
-<script src="https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js" crossorigin="anonymous"></script>
 <style>
-  /* ── Location page: globe is the star ──
-     The globe sits immediately below the page head, full-width inside the
-     container, with its framing guide and supporting text beneath. The grid
-     gives the globe room to breathe (big on desktop) while copy to the right
-     holds the coordinate table and context. */
-  .loc-hero-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    gap: 72px;
-    align-items: start;
-  }
-  .loc-globe-stage {
+  /* ── Location page: atlas is the star ──
+     Replaces the previous d3 globe with the embedded Sardinia Range Atlas
+     module. The atlas is a full self-contained app with its own side panels,
+     so it gets a wide, dark frame — full-width inside the container. */
+  .loc-atlas-frame {
     position: relative;
-    /* Bleed the globe slightly outside the container on large screens so it
-       reads as the page's centrepiece, not a widget. */
-    margin-left: -16px;
+    width: 100%;
+    border-radius: 24px;
+    overflow: hidden;
+    background: #05090d;
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 30px 90px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.04);
   }
-  .loc-globe-caption {
-    margin-top: 20px;
+  .loc-atlas-frame iframe {
+    display: block;
+    width: 100%;
+    height: min(82vh, 980px);
+    min-height: 620px;
+    border: 0;
+    background: #05090d;
+  }
+  .loc-atlas-caption {
+    margin-top: 18px;
     font-family: var(--olm-font-mono, ui-monospace, monospace);
     font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
     color: rgba(255,255,255,0.5);
     display: flex; align-items: center; gap: 10px;
   }
-  .loc-globe-caption::before {
+  .loc-atlas-caption::before {
     content: ""; width: 7px; height: 7px; border-radius: 50%;
     background: #ef6156; flex: none;
     box-shadow: 0 0 0 0 rgba(239, 97, 86, 0.55);
@@ -61,35 +62,39 @@
   .loc-hint {
     font-size: 12.5px;
     color: rgba(255,255,255,0.56);
-    margin: 10px 0 0;
-    max-width: 48ch;
+    margin: 8px 0 0;
+    max-width: 64ch;
   }
 
-  .loc-aside h2 { margin: 0 0 18px; max-width: 14ch; }
-  .loc-aside .lead { margin: 0 0 28px; max-width: 46ch; }
-
-  /* Coordinate table — reuse sardinia-coords visual vocabulary so the
-     component feels native to the rest of the site. */
-  .loc-coords { border-top: 1px solid rgba(255,255,255,0.18); }
-  .loc-coords .coord-row {
-    display: grid; grid-template-columns: 140px 1fr;
-    align-items: baseline;
-    padding: 14px 0;
-    border-bottom: 1px solid rgba(255,255,255,0.14);
+  /* Coordinate strip — sits below the atlas as a quick-glance summary,
+     since the iframe carries its own detailed dossier panels. */
+  .loc-coord-strip {
+    margin-top: 36px;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    border-top: 1px solid rgba(255,255,255,0.18);
   }
-  .loc-coords .k {
+  .loc-coord-strip > div {
+    padding: 18px 20px 18px 0;
+    border-right: 1px solid rgba(255,255,255,0.18);
+  }
+  .loc-coord-strip > div:last-child { border-right: none; padding-right: 0; padding-left: 20px; }
+  .loc-coord-strip .k {
     font-family: var(--olm-font-mono, ui-monospace, monospace);
     font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
     color: rgba(255,255,255,0.55);
   }
-  .loc-coords .v {
-    font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.92);
-    letter-spacing: -0.005em;
+  .loc-coord-strip .v {
+    font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.94);
+    margin-top: 6px; letter-spacing: -0.005em;
   }
 
   @media (max-width: 980px) {
-    .loc-hero-grid { grid-template-columns: 1fr; gap: 40px; }
-    .loc-globe-stage { margin-left: 0; }
+    .loc-atlas-frame iframe { height: min(78vh, 720px); min-height: 540px; }
+    .loc-coord-strip { grid-template-columns: repeat(2, 1fr); }
+    .loc-coord-strip > div { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.18); padding: 14px 0; }
+    .loc-coord-strip > div:nth-child(odd) { padding-right: 16px; }
+    .loc-coord-strip > div:nth-child(even) { padding-left: 16px; }
   }
 
   /* Supporting strip — three facts about the footprint */
@@ -125,7 +130,6 @@
 <div id="root"></div>
 
 <script type="text/babel" src="../assets/primitives.jsx"></script>
-<script type="text/babel" src="../assets/globe.jsx"></script>
 <script type="text/babel" src="../assets/sections.jsx"></script>
 <script type="text/babel" src="../assets/page_shell.jsx"></script>
 
@@ -139,51 +143,37 @@
           lead="An obvious location for an obvious need. The Sardinian footprint sits inside an existing restricted airspace and maritime envelope, with industrial proximity to the European aerospace ecosystem — the natural place for defence, aerospace, aviation, and drone programs to come and iterate the technologies of tomorrow."
         />
 
-        {/* ─── Globe — front and center ─── */}
+        {/* ─── Atlas — contained, globe-only ─── */}
+        <iframe
+          src="../modules/sardinia-range-atlas/index.html?embed=globe&v=8"
+          title="Sardinia Range Atlas"
+          style={{ width: "100%", height: "min(54vh, 560px)", border: 0, background: "transparent", display: "block" }}
+        />
+
         <section className="band" style={{ paddingTop: 16 }}>
           <div className="container">
-            <div className="loc-hero-grid">
-              <div className="loc-globe-stage">
-                <SardiniaGateway />
-                <div className="loc-globe-caption">
-                  <span>Interactive · drag to spin · scroll to zoom</span>
-                </div>
-                <p className="loc-hint">
-                  Click any peer site to draw its typical corridor. The red parallel traces 39°N — Sardinia's latitude — across the globe.
-                </p>
+
+            <div className="loc-coord-strip">
+              <div>
+                <div className="k">Latitude</div>
+                <div className="v">39.2238° N</div>
               </div>
-
-              <aside className="loc-aside">
-                <h2 className="h2">
-                  Inside a <Em>sovereign</Em> European envelope.
-                </h2>
-                <p className="lead">
-                  Our primary operating surface sits in Sardinia — restricted airspace cleared for short suborbital trajectories today, Mediterranean sea corridor for splashdown, and a mature European aerospace industrial base a short flight away.
-                </p>
-
-                <div className="loc-coords">
-                  <div className="coord-row">
-                    <span className="k">Latitude</span>
-                    <span className="v">39.2238° N</span>
-                  </div>
-                  <div className="coord-row">
-                    <span className="k">Longitude</span>
-                    <span className="v">9.1217° E</span>
-                  </div>
-                  <div className="coord-row">
-                    <span className="k">Timezone</span>
-                    <span className="v">CET / UTC+1</span>
-                  </div>
-                  <div className="coord-row">
-                    <span className="k">Sea corridor</span>
-                    <span className="v">Tyrrhenian</span>
-                  </div>
-                  <div className="coord-row">
-                    <span className="k">Airspace</span>
-                    <span className="v">Restricted · eastward cleared</span>
-                  </div>
-                </div>
-              </aside>
+              <div>
+                <div className="k">Longitude</div>
+                <div className="v">9.1217° E</div>
+              </div>
+              <div>
+                <div className="k">Timezone</div>
+                <div className="v">CET / UTC+1</div>
+              </div>
+              <div>
+                <div className="k">Sea corridor</div>
+                <div className="v">Tyrrhenian</div>
+              </div>
+              <div>
+                <div className="k">Airspace</div>
+                <div className="v">Restricted · eastward cleared</div>
+              </div>
             </div>
           </div>
         </section>

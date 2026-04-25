@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<style data-omelette-injected>html,body{background:transparent}</style><script data-omelette-injected>(()=>{var A=["https://claude.ai","https://preview.claude.ai","https://eap-omelette.claude.ai"];var L=30000;var u=3000;document.addEventListener("DOMContentLoaded",()=>{const V=window.Babel;const $="om-src-id";if(V&&V.registerPlugin&&!(V.availablePlugins&&V.availablePlugins[$])){V.registerPlugin($,({types:Q})=>({visitor:{JSXOpeningElement(W,X){const K=W.node;if(K.name&&K.name.type==="JSXMemberExpression")return;for(let J=0;J<K.attributes.length;J++){const w=K.attributes[J];if(w.type==="JSXAttribute"&&w.name&&w.name.name==="data-om-id")return}const z=X.file&&X.file.opts&&X.file.opts.filename||"?";const k=K.loc&&K.loc.start;const C=`jsx:${z}:${K.start??0}:${k?k.line:0}:${k?k.column+1:0}`;K.attributes.push(Q.jsxAttribute(Q.jsxIdentifier("data-om-id"),Q.stringLiteral(C)))}}}))}const Z=["transform-react-jsx-source",$];document.querySelectorAll('script[type="text/babel"],script[type="text/jsx"]').forEach((Q,W)=>{const X=Q.getAttribute("data-plugins")||"";const K=Z.filter((z)=>X.indexOf(z)<0);if(K.length){Q.setAttribute("data-plugins",X?`${X},${K.join(",")}`:K.join(","))}if(!Q.hasAttribute("data-filename")){Q.setAttribute("data-filename",Q.getAttribute("src")||`inline-${W}`)}})});var b=window.parent;if(b&&b!==window){const V=(z,k)=>{try{b.postMessage({__omelette_log:true,type:z,data:k},"*")}catch{}};["log","warn","error"].forEach((z)=>{const k=console[z];console[z]=(...C)=>{const J=C.map((w)=>{try{return typeof w==="object"?JSON.stringify(w):String(w)}catch{try{return String(w)}catch{return"[unstringifiable]"}}}).join(" ");V(z,J);k.apply(console,C)}});window.addEventListener("error",(z)=>{const k=z.target;if(k&&k!==window&&k.tagName){const C=k.src||k.href||"";V("resource_error",`${k.tagName} failed to load: ${C}`)}else{V("error",`${z.message||"Unknown error"} at ${z.filename||"?"}:${z.lineno||0}:${z.colno||0}`)}},true);window.addEventListener("unhandledrejection",(z)=>{const k=z.reason;const C=k instanceof Error?`${k.message} ${k.stack}`:String(k);V("error",`Unhandled rejection: ${C}`)});const $=()=>{try{b.postMessage({type:"omelette:height",height:document.documentElement.scrollHeight},"*")}catch{}};if(document.readyState==="complete")$();else window.addEventListener("load",$);if(window.ResizeObserver)new ResizeObserver($).observe(document.documentElement);const Z={};let Q=0;window.claude={complete(z){return new Promise((k,C)=>{if(!A.length){C(new Error("claude.complete: no parent origin"));return}const J=`c${++Q}`;const w=()=>setTimeout(()=>{delete Z[J];C(new Error(`claude.complete: no data for ${L/1000}s`))},L);const Y=w();Z[J]={resolve:k,reject:C,text:"",t:Y,arm:w};try{for(const F of A){b.postMessage({__om_api:true,id:J,body:z},F)}}catch(F){clearTimeout(Y);delete Z[J];C(F)}})}};const W={};let X=0;window.omelette={writeFile:(z,k)=>new Promise((C,J)=>{if(!A.length){C();return}const w=`f${++X}`;const Y=setTimeout(()=>{delete W[w];C()},u);W[w]={resolve:C,reject:J,t:Y};try{for(const F of A){b.postMessage({__om_file:true,id:w,op:"write",path:z,content:k},F)}}catch{clearTimeout(Y);delete W[w];C()}})};const K=(z)=>{try{return JSON.stringify(z)}catch{return JSON.stringify(String(z))}};window.addEventListener("message",(z)=>{if(A.indexOf(z.origin)<0)return;if(z.source!==b)return;const k=z.data;if(!k)return;if(k.__om_file_r){const w=W[k.id];if(!w)return;clearTimeout(w.t);delete W[k.id];if(k.ok)w.resolve();else w.reject(new Error(k.error||"write failed"));return}if(k.__om_api_r){const w=Z[k.id];if(!w)return;if(k.error!=null){clearTimeout(w.t);delete Z[k.id];w.reject(new Error(k.error));return}if(k.chunk!=null){clearTimeout(w.t);w.t=w.arm();w.text+=k.chunk;return}if(k.done){clearTimeout(w.t);delete Z[k.id];w.resolve(k.text!=null?k.text:w.text);return}return}if(!k.__om_eval)return;const C=k;const J=(w)=>{z.source.postMessage({...w,__om_eval_r:1,id:C.id},z.origin)};try{const w=(0,eval)(C.code);if(w&&typeof w.then==="function"){w.then((Y)=>J({ok:1,v:K(Y)}),(Y)=>J({ok:0,e:String(Y)}))}else{J({ok:1,v:K(w)})}}catch(w){J({ok:0,e:String(w)})}})}})();
+</script>
+
+<meta charset="utf-8">
+<title>Imprint — OLM</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="format-detection" content="telephone=no">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://unpkg.com; form-action 'self' mailto:; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="robots" content="index, follow">
+<meta name="description" content="Imprint and legal information for OLM — Orbital Launch Means S.r.l. — pursuant to Italian and EU disclosure requirements.">
+<link rel="stylesheet" href="../../assets/tokens.css">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="../../assets/primitives.jsx"></script>
+<script type="text/babel" src="../../assets/sections.jsx"></script>
+<script type="text/babel" src="../../assets/page_shell.jsx"></script>
+<script type="text/babel" src="../../assets/legal_page.jsx"></script>
+
+<script type="text/babel">
+  const TOC = [
+    { id: "company",      label: "Company" },
+    { id: "registration", label: "Registration" },
+    { id: "contact",      label: "Contact" },
+    { id: "responsibility", label: "Editorial responsibility" },
+    { id: "ip",           label: "Intellectual property" },
+    { id: "liability",    label: "Liability" },
+    { id: "disputes",     label: "Disputes" },
+  ];
+
+  function ImprintPage() {
+    return (
+      <LegalPage
+        title="Imprint — OLM"
+        eyebrow="Legal / Imprint"
+        heading={<>Legal <Em>information.</Em></>}
+        lead="Mandatory disclosures for the operator of this website, pursuant to Italian commercial law and EU information-society obligations."
+        updated="Last updated · 25 April 2026"
+        toc={TOC}
+      >
+        <h2 id="company" className="h2">Company</h2>
+        <ul>
+          <li><strong>Legal name:</strong> Orbital Launch Means S.r.l.</li>
+          <li><strong>Trading as:</strong> OLM</li>
+          <li><strong>Legal form:</strong> Società a responsabilità limitata (Italian limited liability company)</li>
+          <li><strong>Registered office:</strong> 48 Via Antonio Gramsci, 00197 Rome, Italy</li>
+          <li><strong>Operations site:</strong> Elmas — Cagliari, 09067, Sardinia, Italy</li>
+          <li><strong>Share capital:</strong> [TODO — fully paid-up share capital, in EUR]</li>
+        </ul>
+
+        <h2 id="registration" className="h2">Registration &amp; identifiers</h2>
+        <ul>
+          <li><strong>VAT / P.IVA:</strong> IT 15728921004</li>
+          <li><strong>REA (Registro Economico Amministrativo):</strong> [TODO — REA number]</li>
+          <li><strong>Codice Fiscale:</strong> [TODO]</li>
+          <li><strong>ESA supplier ID:</strong> 6000047392</li>
+          <li><strong>Legal representative:</strong> [TODO — name &amp; role of the amministratore unico / legale rappresentante]</li>
+        </ul>
+
+        <h2 id="contact" className="h2">Contact</h2>
+        <ul>
+          <li><strong>Email:</strong> <a href="mailto:contact@launch-olm.com">contact@launch-olm.com</a></li>
+          <li><strong>Press:</strong> <a href="mailto:communication@launch-olm.com">communication@launch-olm.com</a></li>
+          <li><strong>Privacy &amp; data protection:</strong> <a href="mailto:privacy@launch-olm.com">privacy@launch-olm.com</a></li>
+          <li><strong>PEC (certified email):</strong> [TODO — official PEC address]</li>
+          <li><strong>Telephone:</strong> [TODO — switchboard or campaign-desk line]</li>
+        </ul>
+
+        <h2 id="responsibility" className="h2">Editorial responsibility</h2>
+        <p>
+          The party responsible for the editorial content of this website pursuant to applicable Italian press and information-society law is <strong>[TODO — name of the editorial responsible person]</strong>, contactable at the address listed in <a href="#contact">section 3</a>.
+        </p>
+
+        <h2 id="ip" className="h2">Intellectual property</h2>
+        <p>
+          All trademarks, logos, photographs, illustrations, copy, and software shown on this website are, unless otherwise noted, the property of Orbital Launch Means S.r.l. or its licensors. Reproduction, redistribution, or modification of any element without prior written permission is prohibited, except where permitted by law (e.g. quotation for press, criticism, or review under Italian copyright law).
+        </p>
+        <p>
+          Third-party trademarks (including those of partners listed in the footer) remain the property of their respective owners and appear with permission solely to identify our working relationship.
+        </p>
+
+        <h2 id="liability" className="h2">Liability</h2>
+        <p>
+          The information on this website is provided for general informational purposes about OLM's activities and does not constitute a binding offer, technical specification, or regulatory guidance. While we take reasonable care to keep the content accurate and up to date, OLM accepts no liability for errors, omissions, or any consequence of relying on website content in operational, commercial, or legal decisions. Authoritative information about a specific campaign, authorisation, or capability is provided in writing through the campaign desk.
+        </p>
+        <p>
+          External links from this site are provided for convenience only. OLM does not control and is not responsible for the content, privacy practices, or availability of any third-party site reached via an outbound link.
+        </p>
+
+        <h2 id="disputes" className="h2">Governing law &amp; disputes</h2>
+        <p>
+          This website and any related contractual relationship are governed by Italian law. Subject to any mandatory consumer-protection rules, the courts of Rome (Italy) have exclusive jurisdiction over disputes arising in connection with this website. Consumers resident in the EU may also use the European Commission's Online Dispute Resolution platform at <a href="https://ec.europa.eu/consumers/odr" target="_blank" rel="noopener noreferrer">ec.europa.eu/consumers/odr</a>.
+        </p>
+
+        <hr/>
+        <p className="callout">
+          Bracketed [TODO] markers above are placeholders for entity-specific values that must be completed and reviewed by qualified Italian counsel before this imprint is published.
+        </p>
+      </LegalPage>
+    );
+  }
+
+  ReactDOM.createRoot(document.getElementById('root')).render(<ImprintPage/>);
+</script>
+</body>
+</html>

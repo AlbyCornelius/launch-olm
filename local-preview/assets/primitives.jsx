@@ -178,28 +178,64 @@ function initPointerGravity() {
   const RULES = [
     // — letter ribbons: ALL text-carrying elements —
     // Big display/headline-class first, then mid headings, then body copy.
-    { sel: "h1, h2, .h1, .h2, .h1-display, .subpage-h1",        mode: "letter", strength: 9  },
-    { sel: "h3, h4, h5, h6, .title, .news-h, .tl-h, .addr-h",   mode: "letter", strength: 7  },
-    { sel: ".lead, .sub, .alt-lead, .alt-row-copy",             mode: "letter", strength: 6  },
-    { sel: ".eyebrow, .sub-eyebrow, .label, .pill, .alt, .k, .cert-label, .cert-slot",
-                                                                 mode: "letter", strength: 5  },
-    { sel: "p, li, dt, dd, blockquote, figcaption",             mode: "letter", strength: 3  },
-    { sel: ".copy, .more, .v, .num, .stat-num",                 mode: "letter", strength: 4  },
+    // Strengths softened slightly across the board (Nov 2026) — the effect
+    // was reading too prominently; goal is a subtle pull, not a wave.
+    { sel: "h1, h2, .h1, .h2, .h1-display, .subpage-h1",        mode: "letter", strength: 7  },
+    { sel: "h3, h4, h5, h6, .title, .news-h, .tl-h, .addr-h",   mode: "letter", strength: 5  },
+    { sel: ".lead, .sub, .alt-lead, .alt-row-copy",             mode: "letter", strength: 4  },
+    { sel: ".eyebrow, .sub-eyebrow, .label, .pill, .alt, .k, .cert-label, .cert-slot, .partners-label",
+                                                                 mode: "letter", strength: 4  },
+    /* Member detail card (about-page org-tree expansion) — most of these
+       elements are <div>s carrying class names that don't match the generic
+       heading/paragraph rules above. Pick them up explicitly so every text
+       atom in the card still leans on cursor like the rest of the site.
+       Strength bumped to 6 so the lean is visible on short strings (timeline
+       years, role labels) the way it is on bio paragraphs. */
+    { sel: ".mc-role, .mc-title, .mc-loc, .mc-side-h, .mc-tl-year, .mc-tl-title, .mc-tl-org, .mc-tl-place, .mc-edu-school, .mc-edu-degree, .mc-edu-years, .mc-cred",
+                                                                 mode: "letter", strength: 6  },
+    /* Bio paragraph + tagline inside the member detail card. Without an
+       explicit rule these <p> elements fall through to the generic "p"
+       rule at strength 2, which produces a barely-perceptible lean — and
+       reads as "broken" next to the strength-6 timeline rows in the same
+       card. Same strength here so the whole expanded card behaves as one
+       coherent text body responding to cursor. */
+    { sel: ".mc-tagline, .mc-bio p",                            mode: "letter", strength: 6  },
+    { sel: "p, li, dt, dd, blockquote, figcaption",             mode: "letter", strength: 2  },
+    { sel: ".copy, .more, .v, .num, .stat-num",                 mode: "letter", strength: 3  },
+
+    // — generic spans (footer copyright, inline labels, anything text-y).
+    //   Excludes spans the splitter creates itself (pg-word/pg-letter) and
+    //   spans that act as decorative chrome (arrows, icons). Lowest tier so
+    //   it only catches stragglers that didn't match a more specific rule. —
+    { sel: "span:not(.pg-word):not(.pg-letter):not(.arrow):not(.icon):not([aria-hidden=\"true\"])",
+                                                                 mode: "letter", strength: 2  },
 
     // — vehicle renders + hero (drift + tiny yaw) —
-    { sel: ".services-hero-rocket",                             mode: "rotate", strength: 12, yaw: 4 },
-    { sel: ".alt-row-art img",                                  mode: "rotate", strength: 10, yaw: 3 },
+    { sel: ".services-hero-rocket",                             mode: "rotate", strength: 9, yaw: 3 },
+    { sel: ".alt-row-art img",                                  mode: "rotate", strength: 8, yaw: 2 },
 
     // — interactive surfaces (whole-element lean) —
-    { sel: "a.btn, button.btn",                                 mode: "drift",  strength: 6  },
-    { sel: "a, button",                                         mode: "drift",  strength: 4  },
-    { sel: "input, textarea, select",                           mode: "drift",  strength: 3  },
+    { sel: "a.btn, button.btn",                                 mode: "drift",  strength: 5  },
+    /* Org-tree tiles get their own bumped-strength drift rule (strength 8 vs
+       the default button strength of 3) BEFORE the generic a/button rule so
+       enroll() catches them here first. The default 3px drift on a 280–320px
+       tile reads as "nothing happens" — the tiles are big enough relative to
+       the falloff radius that the cursor only sees the inner few pixels. A
+       strength of 8 gives a confident, visible lean when the cursor is on
+       any of the four tiles.
+       Pad is dropped to 0 (vs the default 110) so the field is tight to the
+       tile — the previous default reach bled across the 20px gap between
+       adjacent tiles, so hovering Dragan tugged Mads sympathetically. With
+       pad:0, only the tile actually under the cursor reacts. */
+    { sel: ".orgnode",                                          mode: "drift",  strength: 8, pad: 0 },
+    { sel: "a, button",                                         mode: "drift",  strength: 3  },
+    { sel: "input, textarea, select",                           mode: "drift",  strength: 2  },
 
     // — imagery + iconography (anywhere on the page) —
-    { sel: "img, svg, picture",                                 mode: "drift",  strength: 5  },
+    { sel: "img, svg, picture",                                 mode: "drift",  strength: 4  },
 
     // — small dots / badges / decorative accents —
-    { sel: ".dot, .marker, .badge, .guide",                     mode: "drift",  strength: 7  },
+    { sel: ".dot, .marker, .badge, .guide",                     mode: "drift",  strength: 5  },
   ];
 
   const items = []; // unified list of animatable units
@@ -211,7 +247,12 @@ function initPointerGravity() {
   // get their characters split, and split letters inside an inline element
   // remain inside it (so <em> styling, link underlines, etc. survive).
   const splitToLetters = (el) => {
-    if (el.__pgSplit) return el.__pgSplit;
+    // Don't cache empty results — when React mounts a card, the MutationObserver
+    // can fire while a child element is still text-empty (between the parent's
+    // append and the children's text nodes arriving). If we cached `[]` then,
+    // a later re-scan would hit the cache and never enroll the actual letters
+    // when the text finally landed. Re-split when we previously found nothing.
+    if (el.__pgSplit && el.__pgSplit.length > 0) return el.__pgSplit;
     const spans = [];
     let charIdx = 0;
 
@@ -264,7 +305,43 @@ function initPointerGravity() {
   };
 
   const enroll = (node, rule) => {
-    if (nodeSet.has(node)) return;
+    /* For letter mode there are several reasons we may need to re-enroll a
+       node we've seen before:
+       (1) the node was scanned while text was empty (React mid-mount), so
+           splitToLetters returned [] and zero items were pushed.
+       (2) React reused the SAME <p> DOM node for a different member's
+           content (text changed underneath us). Our cached __pgSplit
+           array points at letter spans that React has since removed
+           from the DOM — so the items[] entries are tied to detached
+           nodes, the engine writes transforms nobody can see, and the
+           visible new text just sits there. We detect this by checking
+           whether the first cached split-span still has the node as
+           an ancestor; if not, the cache is stale and we must re-split.
+       For drift/rotate the single-item path is fine and stays guarded
+       by nodeSet. */
+    if (nodeSet.has(node)) {
+      if (rule.mode === "letter") {
+        const empty = !node.__pgEnrolled || node.__pgEnrolled === 0;
+        const stale =
+          !empty &&
+          (!node.__pgSplit || !node.__pgSplit.length || !node.contains(node.__pgSplit[0]));
+        const hasText = (node.textContent || "").trim().length > 0;
+        if ((empty || stale) && hasText) {
+          // Drop the cached split so splitToLetters rebuilds against the
+          // current children, and fall through to push the new letters
+          // into items[].
+          node.__pgSplit = undefined;
+          node.__pgEnrolled = 0;
+          // Note: old letter items in items[] now point to detached nodes;
+          // they're harmless (the rect.width>0 guard skips them) and we
+          // reap them lazily below.
+        } else {
+          return;
+        }
+      } else {
+        return;
+      }
+    }
     if (node.closest("[data-no-gravity]")) return;
     nodeSet.add(node);
 
@@ -281,19 +358,33 @@ function initPointerGravity() {
           tx: 0, ty: 0, x: 0, y: 0,
         });
       }
+      node.__pgEnrolled = letters.length;
       return;
     }
     node.style.willChange = "transform";
     items.push({
       node, mode: rule.mode, strength: rule.strength, lerp,
       yaw: rule.yaw || 0,
+      pad: rule.pad,
       tx: 0, ty: 0, ra: 0, x: 0, y: 0, r: 0,
     });
+    node.__pgEnrolled = 1;
   };
 
   const scan = () => {
+    const before = items.length;
     for (const rule of RULES) {
       document.querySelectorAll(rule.sel).forEach((n) => enroll(n, rule));
+    }
+    /* If new items were just enrolled (a card opened, a section mounted),
+       wake the rAF tick so the new letters get an immediate first pass —
+       otherwise they stay at transform:"" until the next pointermove,
+       which feels like the cursor effect "doesn't apply" to freshly-
+       mounted content. We don't change `active`; we just queue one frame.
+       The frame will write transforms based on whatever cursor pos we
+       last saw, then settle to zero if cursor isn't over anything. */
+    if (items.length > before && raf == null) {
+      raf = requestAnimationFrame(tick);
     }
   };
 
@@ -345,7 +436,7 @@ function initPointerGravity() {
         // get a bigger pad relative to their size so the cascade feels
         // smooth as the cursor crosses a heading.
         const baseR = Math.max(r.width, r.height) / 2;
-        const pad = it.mode === "letter" ? 90 : 110;
+        const pad = it.pad != null ? it.pad : (it.mode === "letter" ? 90 : 110);
         const reach = baseR + pad;
         if (dist < reach) {
           // Smoothstep falloff: full at center, zero at reach.

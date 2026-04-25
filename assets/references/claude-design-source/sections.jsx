@@ -80,7 +80,6 @@ function WhatWeBuild() {
               <div className="num">{s.n} / 04</div>
               <div className="title">{s.title}</div>
               <p className="copy">{s.copy}</p>
-              <span className="more">Learn more →</span>
             </div>
           )}
         </Reveal>
@@ -361,7 +360,7 @@ function FooterCTA() {
             onClick={(e) => { e.preventDefault(); window.openPartnerDialog?.(); }}>
               <span>Partner with OLM</span><span className="arrow">→</span>
             </a>
-            <a href="pages/contact.html" className="btn btn-outline"><span>Contact us</span></a>
+            <a href="pages/contact.html" className="btn btn-outline"><span>Contact</span></a>
           </div>
         </Reveal>
       </div>

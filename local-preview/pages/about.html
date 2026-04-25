@@ -43,23 +43,87 @@
   // role, and a chevron that expands a short bio row beneath the tree.
   // SVG connectors draw the tree lines so everything stays aligned even as
   // cards resize.
+  // Each member supports a richer detail card when expanded:
+  //   photo       — square headshot path (rendered as circle)
+  //   tagline     — one-line summary under the name
+  //   bio         — array of paragraph strings
+  //   timeline    — array of { year, title, org, place } in reverse-chrono
+  //   education   — array of { school, degree, years }
+  //   credentials — array of short credential strings (rendered as pills)
+  //   location    — short locator string
+  //   linkedin    — full URL
+  // For members not yet released to public-facing detail, leave bio/timeline
+  // empty — the card collapses gracefully and shows the placeholder summary.
   const TEAM = [
-    { id: "founder", name: "Placeholder — Founder & CEO",
-      role: "Chief Executive", level: 0, parent: null,
-      photo: null, bio: "Short bio placeholder — 2–3 sentences on background, remit, and why this role exists.",
-      linkedin: "#" },
-    { id: "ops",  name: "Placeholder — Head of Operations",
-      role: "Operations & Range", level: 1, parent: "founder",
-      photo: null, bio: "Short bio placeholder — range operations, safety, campaign execution.",
-      linkedin: "#" },
-    { id: "tech", name: "Placeholder — Head of Technical",
-      role: "Propulsion & Test", level: 1, parent: "founder",
-      photo: null, bio: "Short bio placeholder — propulsion, qualification test, hardware programs.",
-      linkedin: "#" },
+    { id: "founder",
+      name: "Alberto De Iorio",
+      role: "Chief Executive",
+      title: "Founder & CEO",
+      level: 0, parent: null,
+      photo: "../assets/team/alberto_de_iorio.jpeg",
+      tagline: "Aerospace and aviation communicator turned founder. Building OLM to give Europe a continental launch and test complex on its own ground.",
+      bio: [
+        "Three years inside the European space ecosystem at ATG Europe — an ESA institutional services contractor near ESTEC — leading media and partner relations across the group's aerospace and defence labs. Earlier, global communications for ADP Ingénierie (Groupe ADP) at Paris-Orly and IPSA, one of France's aerospace engineering schools. DGAC BIA aeronautics-certified.",
+        "Pushes the commercial agenda OLM exists for: vertical proximity, sustainability, reliability, standardization, STEM and iterative innovation. Works fluently across English, Italian, French, and Spanish."
+      ],
+      timeline: [
+        { year: "2023 →",      title: "Founder & CEO",                  org: "OLM",                        place: "Rome / Sardinia" },
+        { year: "2021 – 2023", title: "Media & Comms Officer",          org: "ATG Europe (ESA ecosystem)",  place: "Noordwijk" },
+        { year: "2019 – 2020", title: "Communications Manager",         org: "IPSA",                        place: "Paris" },
+        { year: "2017 – 2019", title: "Chief of Staff, Global Comms",   org: "ADP Ingénierie (Groupe ADP)", place: "Paris-Orly" },
+      ],
+      education: [
+        { school: "Sup de Pub", degree: "MFA, International Brand Strategy & Digital Marketing", years: "2019 – 2021" },
+        { school: "ISEFAC",     degree: "Bachelor, Communication & Media Studies",                years: "2018 – 2019" },
+      ],
+      credentials: ["DGAC BIA Certified"],
+      location: "Rome, Italy · Operations in Sardinia",
+      linkedin: "https://www.linkedin.com/in/alberto-d-459b17a6/" },
+
+    { id: "ops",
+      name: "Dragan De Iorio",
+      role: "Operations & Range",
+      title: "Co-Founder & CCO",
+      level: 1, parent: "founder",
+      photo: "../assets/team/dragan_de_iorio.jpeg",
+      tagline: "Runs OLM's commercial operations and partner pipeline — the person launch customers and institutional partners talk to first.",
+      bio: [
+        "Co-founded OLM and leads the commercial side: customer pipeline, partner relationships, and turning infrastructure capability into launch service agreements. Brings the strategy-to-execution discipline of an enterprise B2B operator into a market — institutional defence programmes, funded launcher startups — where commercial rigour is rare."
+      ],
+      timeline: [
+        { year: "2023 →",      title: "Co-Founder & CCO",                org: "OLM",         place: "Rome / Sardinia" },
+        { year: "2025 →",      title: "Sales Development Rep",            org: "Planview",    place: "Paris (concurrent)" },
+        { year: "2023 – 2024", title: "Business Development Rep",         org: "Artur'In",    place: "Paris" },
+      ],
+      education: [],
+      credentials: [],
+      location: "Paris, France · Operations in Rome & Sardinia",
+      linkedin: "https://www.linkedin.com/in/dragan-de-iorio-a6b1b3196/" },
+    { id: "tech",
+      name: "Mads Grønbech",
+      role: "Propulsion & Test",
+      title: "Co-Founder & CTO",
+      level: 1, parent: "founder",
+      photo: "../assets/team/mads_gronbech.png",
+      photoPos: "50% 22%",
+      tagline: "OLM's technical backbone — a physicist who bridges simulation, systems design, and hands-on hardware.",
+      bio: [
+        "Leads OLM's technical product development: systems engineering, simulation, and the infrastructure design that turns a site concept into an operating environment. Physicist by training, with hands-on FEA and Comsol multiphysics from his consulting work at Nautec. With OLM since day one."
+      ],
+      timeline: [
+        { year: "2023 →", title: "Co-Founder & CTO", org: "OLM",    place: "Copenhagen / Sardinia" },
+        { year: "2021",   title: "Consultant — Comsol FEA",    org: "Nautec", place: "Singapore" },
+      ],
+      education: [],
+      credentials: ["Astrophysics", "FEA", "Product Engineering", "Research"],
+      location: "Copenhagen, Denmark · Operations in Sardinia",
+      linkedin: "https://www.linkedin.com/in/mads-grønbech-3b6aa2224/" },
     { id: "inst", name: "Placeholder — Head of Institutional",
       role: "Regulatory & Partnerships", level: 1, parent: "founder",
-      photo: null, bio: "Short bio placeholder — regulatory sandbox, institutional relationships, EU programs.",
-      linkedin: "#" },
+      photo: null,
+      tagline: "Regulatory sandbox, institutional relationships, EU programs.",
+      bio: [], timeline: [], education: [], credentials: [],
+      location: "", linkedin: "#" },
   ];
 
   function OrgTree() {
@@ -93,49 +157,140 @@
           ))}
         </div>
 
-        {openId && (
-          <div className="orgtree-detail">
-            {(() => {
-              const m = TEAM.find(t => t.id === openId);
-              if (!m) return null;
-              return (
-                <>
-                  <div className="od-meta">
-                    <div className="od-role">{m.role}</div>
-                    <div className="od-name">{m.name}</div>
-                  </div>
-                  <p className="od-bio">{m.bio}</p>
-                  <div className="od-actions">
-                    <a className="od-link" href={m.linkedin} aria-label={`${m.name} profile`}>View profile →</a>
-                  </div>
-                </>
-              );
-            })()}
-          </div>
-        )}
+        {openId && (() => {
+          const m = TEAM.find(t => t.id === openId);
+          if (!m) return null;
+          const hasFullBio = m.bio && m.bio.length > 0;
+          return (
+            <div className={"orgtree-detail member-card" + (hasFullBio ? " member-card--full" : "")}>
+              <MemberCard member={m} />
+            </div>
+          );
+        })()}
       </div>
     );
   }
 
+  // Reusable member detail card. Renders a compact summary when only a
+  // tagline is set (placeholder seats), and a full institutional bio
+  // — photo, narrative, career timeline, education, credentials, link —
+  // once the member's content is filled in. Same template across all
+  // org-tree entries so adding new people is a data edit, not a layout edit.
+  function MemberCard({ member: m }) {
+    const initials = (m.name || "")
+      .replace(/^Placeholder\s*—\s*/, "")
+      .split(/\s+/).filter(Boolean).slice(0, 2)
+      .map(s => s[0] || "").join("").toUpperCase() || "—";
+    const cleanName = m.name.replace(/^Placeholder\s*—\s*/, "");
+    const titleLine = m.title || m.role;
+    const hasFullBio = m.bio && m.bio.length > 0;
+
+    return (
+      <>
+        <header className="mc-head">
+          <div className="mc-photo" aria-hidden="true">
+            {m.photo
+              ? <img data-no-gravity src={m.photo} alt="" loading="lazy"
+                     style={m.photoPos ? { objectPosition: m.photoPos } : undefined} />
+              : <span className="mc-initials">{initials}</span>}
+          </div>
+          <div className="mc-id">
+            <div className="mc-role">{m.role}</div>
+            <h3 className="mc-name">{cleanName}</h3>
+            <div className="mc-title">{titleLine}</div>
+            {m.tagline && <p className="mc-tagline">{m.tagline}</p>}
+            {m.location && <div className="mc-loc">{m.location}</div>}
+          </div>
+        </header>
+
+        {hasFullBio && (
+          <div className="mc-body">
+            <div className="mc-bio">
+              {m.bio.map((para, i) => <p key={i}>{para}</p>)}
+            </div>
+
+            {m.timeline && m.timeline.length > 0 && (
+              <div className="mc-side">
+                <div className="mc-side-h">Career</div>
+                <ol className="mc-timeline">
+                  {m.timeline.map((t, i) => (
+                    <li key={i} className="mc-tl-row">
+                      <div className="mc-tl-year">{t.year}</div>
+                      <div className="mc-tl-body">
+                        <div className="mc-tl-title">{t.title}</div>
+                        <div className="mc-tl-org">
+                          {t.org}{t.place ? <span className="mc-tl-place"> · {t.place}</span> : null}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+
+                {m.education && m.education.length > 0 && (
+                  <>
+                    <div className="mc-side-h">Education</div>
+                    <ul className="mc-edu">
+                      {m.education.map((e, i) => (
+                        <li key={i} className="mc-edu-row">
+                          <div className="mc-edu-school">{e.school}</div>
+                          <div className="mc-edu-degree">{e.degree}</div>
+                          {e.years && <div className="mc-edu-years">{e.years}</div>}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+
+                {m.credentials && m.credentials.length > 0 && (
+                  <div className="mc-creds">
+                    {m.credentials.map((c, i) => (
+                      <span key={i} className="mc-cred">{c}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        <footer className="mc-foot">
+          {m.linkedin && m.linkedin !== "#" ? (
+            <a className="mc-linkedin" href={m.linkedin} target="_blank" rel="noopener noreferrer"
+               aria-label={`${cleanName} on LinkedIn`}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.07 2.07 0 1 1 0-4.13 2.07 2.07 0 0 1 0 4.13zm1.78 13.02H3.55V9h3.57v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.72v20.56C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.72V1.72C24 .77 23.2 0 22.22 0z"/>
+              </svg>
+              <span>LinkedIn</span>
+            </a>
+          ) : (
+            <span className="mc-linkedin mc-linkedin--off" aria-hidden="true">Profile pending</span>
+          )}
+        </footer>
+      </>
+    );
+  }
+
   function OrgNode({ member, open, onToggle }) {
+    const cleanName = member.name.replace(/^Placeholder\s*—\s*/, "");
+    /* Eyebrow shows the company title (e.g. "Co-Founder & CCO") rather than
+       a functional domain label, per the team's preference. The org-tree
+       structure still sorts members by domain, but each tile reads as a
+       person-and-role card, not a department card. Placeholder seats with
+       no `title` fall back to their `role`. Display row is the person's
+       name; if there's no photo (placeholder seats), the tile shows the
+       title twice would read odd, so we collapse to a single line. */
+    const eyebrow = (member.photo && member.title) ? member.title : member.role;
+    const display = member.photo ? cleanName : (member.title || cleanName);
     return (
       <button type="button"
         className={"orgnode" + (open ? " is-open" : "")}
         aria-expanded={open}
         onClick={onToggle}>
-        <span className="on-avatar" aria-hidden="true">
-          {member.photo
-            ? <img src={member.photo} alt="" />
-            : <span className="on-avatar-placeholder">
-                {/* Minimalist monogram placeholder — replaced when a photo lands */}
-                ◦
-              </span>}
+        <span className="on-text" data-no-gravity>
+          <span className="on-role">{eyebrow}</span>
+          <span className="on-name">{display}</span>
         </span>
-        <span className="on-text">
-          <span className="on-role">{member.role}</span>
-          <span className="on-name">{member.name.replace(/^Placeholder\s*—\s*/, "")}</span>
-        </span>
-        <span className="on-chev" aria-hidden="true">{open ? "−" : "+"}</span>
+        <span className="on-chev" aria-hidden="true" data-no-gravity>{open ? "−" : "+"}</span>
       </button>
     );
   }
@@ -161,28 +316,7 @@
 
         <section className="band">
           <div className="container">
-            <Reveal className="subpage-grid-2" style={{ alignItems: "start" }}>
-              <div>
-                <div className="sub-eyebrow">Our premise</div>
-                <h2 className="h2" style={{ maxWidth: "18ch" }}>
-                  An obvious location for an <Em>obvious need.</Em>
-                </h2>
-              </div>
-              <div>
-                <p className="lead">
-                  Dozens of European launcher, propulsion, and aerospace programs are moving toward flight — yet the continent still routes most qualification and launch work overseas. OLM brings it back onto European ground, end to end.
-                </p>
-                <p className="body" style={{ marginTop: 18 }}>
-                  We operate licensed sandbox infrastructure from central Italy: a single European platform where defence, aerospace, aviation, and drone programs come to test, develop, and iterate. Authorisation for first suborbital campaigns is in hand; broader envelopes — and orbital flight — are the regulatory work we do every day.
-                </p>
-              </div>
-            </Reveal>
-          </div>
-        </section>
-
-        <section className="band">
-          <div className="container">
-            <Reveal style={{ marginBottom: 28 }}>
+            <Reveal style={{ marginBottom: 64, display: "flex", flexDirection: "column", alignItems: "flex-end", textAlign: "right" }}>
               <div className="sub-eyebrow">Leadership</div>
               <h2 className="h2" style={{ maxWidth: "22ch" }}>
                 A small core team, <Em>operating</Em> the company.
