@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
+
+
 <meta charset="utf-8">
 <title>Our location — OLM</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,6 +28,113 @@
     position: relative;
     min-height: 100vh;
     background: #000;
+  }
+
+  /* ─────────────────────────────────────────────────────────────
+     Stage title overlay.
+
+     A left-anchored title that sits IN FRONT of the globe stage
+     while the user is in orbit view (the moment when the right side
+     of the canvas is dominated by the Earth sphere and the left
+     side is empty space). It mirrors the homepage "Sardinia. Our
+     launch gateway." voice and uses the standard subpage type
+     scale so it reads as an authored title, not a HUD chip.
+
+     Visibility rules (elegant clear):
+     • Hidden whenever data-mode != "orbit" (zoomed into a site or
+       descending) — same trigger the existing .hud-top uses, so the
+       fade is in lockstep with the stage's own chrome.
+     • Rides --stage-ui-opacity (set by location-stage.js as the
+       user scrolls into descent) — a smooth, scroll-driven fade
+       that matches the orbit-instructions / hud-top chrome curve.
+     • Width capped well left of where the globe sphere lives, so
+       even at default orbit zoom the type never crosses the planet.
+     ───────────────────────────────────────────────────────────── */
+  .stage-title {
+    position: fixed;
+    top: 50%;
+    left: clamp(28px, 6vw, 96px);
+    transform: translateY(-50%);
+    z-index: 11;
+    pointer-events: none;
+    /* Cap width so the title never reaches the globe sphere on the
+       right half of the viewport. ~38vw fits comfortably in the
+       empty left band the orbit view leaves open. */
+    max-width: min(38vw, 520px);
+    color: #fff;
+    /* Three stacked signals:
+       1. --stage-ui-opacity (0..1, set every frame by location-stage.js
+          as the user scrolls into descent) — drives the smooth scroll
+          fade. Squared to make the clear happen earlier than the
+          chrome — the title is heavier on the canvas than the small
+          mono HUD chips, so it should be gone before the globe is
+          fully centered.
+       2. --stage-zoom-progress (0..1, also published by the stage):
+          1 = camera close in / globe right-anchored / left band
+              empty (title visible).
+          0 = camera at max distance / globe re-centered / left band
+              consumed by the sphere (title gone).
+          Multiplying both means the title clears whenever EITHER
+          signal says the empty left band is shrinking — including
+          the case where the user zooms back out and the globe
+          centers without any page scroll.
+       3. data-mode rule below — instant clear when zooming into a
+          site or returning to orbit (the brief intermediate states).
+       The transition is intentionally absent here — both vars
+       update frame-by-frame, so a CSS transition would lag and
+       stutter; it only runs for the data-mode hide. */
+    opacity: calc(
+      var(--stage-ui-opacity, 1) * var(--stage-ui-opacity, 1)
+      * var(--stage-zoom-progress, 1)
+    );
+  }
+  .stage-title .stage-title-h1 {
+    font-family: var(--olm-font, "Inter", system-ui, sans-serif);
+    font-weight: 600;
+    font-size: clamp(36px, 4.6vw, 64px);
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    margin: 0;
+    text-wrap: balance;
+    /* Subtle dark scrim under the type — keeps legibility when the
+       atmosphere glow brushes the left edge during return flight. */
+    text-shadow: 0 2px 24px rgba(0,0,0,0.55);
+  }
+  .stage-title .stage-title-h1 em {
+    font-style: italic;
+    font-weight: 500;
+  }
+  .stage-title .stage-title-lead {
+    margin: 18px 0 0;
+    font-size: clamp(14px, 1vw, 17px);
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.72);
+    max-width: 44ch;
+    text-shadow: 0 1px 16px rgba(0,0,0,0.55);
+  }
+
+  /* Hide whenever the stage leaves orbit (descent / region / sardinia
+     / kourou / returning). Mirrors the existing .hud-top fade rule.
+     Includes its own transition since the default rule has none — the
+     orbit-view opacity is var-driven (frame-accurate, no transition
+     needed); only the discrete mode flips animate. */
+  [data-mode="sardinia-descent"] .stage-title,
+  [data-mode="return-orbit"] .stage-title,
+  [data-mode="returning"] .stage-title,
+  [data-mode="region-view"] .stage-title,
+  [data-mode="sardinia-view"] .stage-title,
+  [data-mode="kourou-site-view"] .stage-title {
+    opacity: 0;
+    transition: opacity 320ms cubic-bezier(.4,0,.2,1);
+    pointer-events: none;
+  }
+
+  /* On narrower screens, the orbit canvas centers the globe and the
+     left band shrinks to nothing — drop the overlay rather than
+     cramming it on top of the planet. The hud-top already takes the
+     "what am I looking at" job at this size. */
+  @media (max-width: 900px) {
+    .stage-title { display: none; }
   }
 </style>
 </head>
@@ -62,6 +171,20 @@
           </div>
 
           <div id="labels" className="label-layer" aria-hidden="true"></div>
+
+          {/* Left-anchored title overlay — shown only while in orbit
+              view, fades on scroll-into-descent via --stage-ui-opacity,
+              and clears entirely when the stage zooms into a site. */}
+          <div className="stage-title" data-chrome aria-label="Page title">
+            <h1 className="stage-title-h1">
+              Sardinia. Our launch <em>gateway.</em>
+            </h1>
+            <p className="stage-title-lead">
+              Located in the heart of the Mediterranean — open-sea corridors,
+              existing restricted airspace, and industrial proximity to the
+              European aerospace ecosystem.
+            </p>
+          </div>
 
           <aside className="site-panel" id="sitePanel" data-chrome hidden>
             <p className="hud-kicker" id="panelKicker">Sardinia</p>

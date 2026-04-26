@@ -381,7 +381,7 @@ function SiteFooter() {
   const pageHref = (file) => inPagesDeep ? `${upToPages}${file}` : (inPages ? file : `pages/${file}`);
   const legalHref = (file) => inPagesDeep ? file : (inPages ? `legal/${file}` : `pages/legal/${file}`);
   const iconPath = (file) => `${upToRoot}assets/${file}`;
-  const homeHref = `${upToRoot}OLM Site v2.html`;
+  const homeHref = `${upToRoot}/`;
   const partners = [
   { name: "Elara Aerospace", logo: iconPath("partner_extra.png"), href: "https://www.elara-aerospace.com/", small: true },
   { name: "DASS", logo: iconPath("partner_dass.jpg"), href: "https://www.dassardegna.eu/en/", nofilter: true },
@@ -521,7 +521,7 @@ function SiteFooter() {
                try {
                  const a = e.currentTarget;
                  const targetPath = new URL(a.href, location.href).pathname;
-                 if (targetPath === location.pathname) {
+                 if (targetPath === location.pathname || location.pathname.endsWith("/index.html") || (!inPages && !inPagesDeep)) {
                    e.preventDefault();
                    window.scrollTo({ top: 0, behavior: "smooth" });
                  }

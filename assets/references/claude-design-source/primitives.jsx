@@ -658,7 +658,7 @@ function Header() {
   const upToPages = inPagesDeep ? "../" : "";       // from pages/legal/ → up one to pages/
   const upToRoot = inPagesDeep ? "../../" : (inPages ? "../" : "");
   const pageHref = (file) => inPagesDeep ? `${upToPages}${file}` : (inPages ? file : `pages/${file}`);
-  const homeHref = inPages ? `${upToRoot}OLM Site v2.html` : "#top";
+  const homeHref = inPages ? `${upToRoot}/` : "#top";
   const nav = [
   { href: pageHref("about.html"), label: "About us", match: /\/about\.html$/ },
   { href: pageHref("services.html"), label: "Services", match: /\/services\.html$/ },
@@ -1096,7 +1096,7 @@ function ContactDialog({ open, onClose }) {
   const inPages = /\/pages\//.test(path);
   const inPagesDeep = /\/pages\/[^/]+\//.test(path);
   const upToRoot = inPagesDeep ? "../../" : (inPages ? "../" : "");
-  const homeHref = `${upToRoot}OLM Site v2.html`;
+  const homeHref = `${upToRoot}/`;
   // Partner dialog uses the overlook "OLM + trajectory" lockup — same mark
   // we use on the footer CTA, so the access request feels branded. Sized up
   // generously (140px) so it reads as a prominent moment, not chrome.
@@ -1111,7 +1111,7 @@ function ContactDialog({ open, onClose }) {
                try {
                  const a = e.currentTarget;
                  const targetPath = new URL(a.href, location.href).pathname;
-                 if (targetPath === location.pathname) {
+                 if (targetPath === location.pathname || location.pathname.endsWith("/index.html") || (!inPages && !inPagesDeep)) {
                    e.preventDefault();
                    window.scrollTo({ top: 0, behavior: "smooth" });
                  }
