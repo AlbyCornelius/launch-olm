@@ -1,127 +1,31 @@
 <!doctype html>
 <html lang="en">
 <head>
-
-
 <meta charset="utf-8">
 <title>Our location — OLM</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- ─── Security & privacy metadata ─── -->
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="format-detection" content="telephone=no">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://unpkg.com; frame-src 'self'; form-action 'self' mailto:; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="robots" content="index, follow">
-<meta name="description" content="OLM's launch gateway — an interactive wireframe of the Sardinian footprint, its airspace envelope, and its trajectory to European programs.">
+<meta name="description" content="OLM's location sandbox: an interactive Earth view into Sardinia, Zona Alpha, Tortoli, Elmas, and CSG Kourou Spaceport.">
 <link rel="stylesheet" href="../assets/tokens.css">
 <link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../modules/olm-location-globe/assets/location-stage.embed.css?v=20260427-git-extract1">
+<link rel="modulepreload" href="../modules/olm-location-globe/assets/vendor/three/three.module.js">
+<link rel="preload" as="image" fetchpriority="high" crossorigin="anonymous" href="../modules/olm-location-globe/assets/textures/earth_atmos_2048.jpg">
 <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" crossorigin="anonymous"></script>
 <style>
-  /* ── Location page: atlas is the star ──
-     Replaces the previous d3 globe with the embedded Sardinia Range Atlas
-     module. The atlas is a full self-contained app with its own side panels,
-     so it gets a wide, dark frame — full-width inside the container. */
-  .loc-atlas-frame {
+  .subpage.location-shell {
+    padding-top: 0;
+  }
+  .olm-location-host {
     position: relative;
-    width: 100%;
-    border-radius: 24px;
-    overflow: hidden;
-    background: #05090d;
-    border: 1px solid rgba(255,255,255,0.08);
-    box-shadow: 0 30px 90px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.04);
-  }
-  .loc-atlas-frame iframe {
-    display: block;
-    width: 100%;
-    height: min(82vh, 980px);
-    min-height: 620px;
-    border: 0;
-    background: #05090d;
-  }
-  .loc-atlas-caption {
-    margin-top: 18px;
-    font-family: var(--olm-font-mono, ui-monospace, monospace);
-    font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
-    color: rgba(255,255,255,0.5);
-    display: flex; align-items: center; gap: 10px;
-  }
-  .loc-atlas-caption::before {
-    content: ""; width: 7px; height: 7px; border-radius: 50%;
-    background: #ef6156; flex: none;
-    box-shadow: 0 0 0 0 rgba(239, 97, 86, 0.55);
-    animation: loc-pulse 2.4s ease-out infinite;
-  }
-  @keyframes loc-pulse {
-    0%   { box-shadow: 0 0 0 0 rgba(239, 97, 86, 0.55); }
-    70%  { box-shadow: 0 0 0 8px rgba(239, 97, 86, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(239, 97, 86, 0); }
-  }
-  .loc-hint {
-    font-size: 12.5px;
-    color: rgba(255,255,255,0.56);
-    margin: 8px 0 0;
-    max-width: 64ch;
-  }
-
-  /* Coordinate strip — sits below the atlas as a quick-glance summary,
-     since the iframe carries its own detailed dossier panels. */
-  .loc-coord-strip {
-    margin-top: 36px;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    border-top: 1px solid rgba(255,255,255,0.18);
-  }
-  .loc-coord-strip > div {
-    padding: 18px 20px 18px 0;
-    border-right: 1px solid rgba(255,255,255,0.18);
-  }
-  .loc-coord-strip > div:last-child { border-right: none; padding-right: 0; padding-left: 20px; }
-  .loc-coord-strip .k {
-    font-family: var(--olm-font-mono, ui-monospace, monospace);
-    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
-    color: rgba(255,255,255,0.55);
-  }
-  .loc-coord-strip .v {
-    font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.94);
-    margin-top: 6px; letter-spacing: -0.005em;
-  }
-
-  @media (max-width: 980px) {
-    .loc-atlas-frame iframe { height: min(78vh, 720px); min-height: 540px; }
-    .loc-coord-strip { grid-template-columns: repeat(2, 1fr); }
-    .loc-coord-strip > div { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.18); padding: 14px 0; }
-    .loc-coord-strip > div:nth-child(odd) { padding-right: 16px; }
-    .loc-coord-strip > div:nth-child(even) { padding-left: 16px; }
-  }
-
-  /* Supporting strip — three facts about the footprint */
-  .loc-facts {
-    display: grid; grid-template-columns: repeat(3, 1fr);
-    gap: 0; border-top: 1px solid rgba(255,255,255,0.18);
-  }
-  .loc-facts > div {
-    padding: 20px 24px 22px 0;
-    border-right: 1px solid rgba(255,255,255,0.18);
-  }
-  .loc-facts > div:last-child { border-right: none; padding-right: 0; padding-left: 24px; }
-  .loc-facts .k {
-    font-family: var(--olm-font-mono, ui-monospace, monospace);
-    font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase;
-    color: rgba(255,255,255,0.55);
-  }
-  .loc-facts .v {
-    font-size: 17px; font-weight: 500; color: rgba(255,255,255,0.96);
-    margin-top: 6px; letter-spacing: -0.01em; line-height: 1.35;
-  }
-  .loc-facts .sub {
-    font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 4px;
-  }
-  @media (max-width: 760px) {
-    .loc-facts { grid-template-columns: 1fr; }
-    .loc-facts > div { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.18); padding: 18px 0; }
-    .loc-facts > div:last-child { padding-left: 0; border-bottom: none; }
+    min-height: 100vh;
+    background: #000;
   }
 </style>
 </head>
@@ -133,100 +37,67 @@
 <script type="text/babel" src="../assets/page_shell.jsx"></script>
 
 <script type="text/babel">
+  function LocationGlobeMarkup() {
+    return (
+      <section className="location-page olm-location-host" aria-label="OLM location globe sandbox">
+        <section className="location-stage" aria-label="Interactive Earth to OLM location sandbox">
+          <div id="stage" className="stage-canvas" aria-label="Interactive Earth scene"></div>
+          <div className="stage-vignette" aria-hidden="true"></div>
+          <div className="orbit-instructions" data-chrome>
+            Drag to rotate. Scroll to pull back. Click a marker to enter.
+          </div>
+
+          <div className="hud hud-top" data-chrome>
+            <span id="modeReadout">Earth view</span>
+            <span className="hud-divider"></span>
+            <span id="rangeReadout">ALT 18,200 KM</span>
+            <span className="hud-divider"></span>
+            <span id="timeReadout">--:--:--</span>
+          </div>
+
+          <div className="hud hud-right" data-chrome aria-label="Zoom controls">
+            <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+            <div className="zoom-rail" aria-hidden="true"><span id="zoomThumb"></span></div>
+            <button id="zoomOut" type="button" aria-label="Zoom out">-</button>
+          </div>
+
+          <div id="labels" className="label-layer" aria-hidden="true"></div>
+
+          <aside className="site-panel" id="sitePanel" data-chrome hidden>
+            <p className="hud-kicker" id="panelKicker">Sardinia</p>
+            <h2 id="panelTitle">Island overview.</h2>
+            <p id="panelBody">The sandbox narrows to Sardinia and its surrounding sea.</p>
+            <div className="phase-actions">
+              <button id="backPhase" type="button">Back</button>
+              <button id="returnOrbit" type="button">Return to Earth view</button>
+            </div>
+          </aside>
+        </section>
+      </section>
+    );
+  }
+
   function LocationPage() {
+    React.useEffect(() => {
+      document.querySelector('main.subpage')?.classList.add('location-shell');
+      return () => document.querySelector('main.subpage')?.classList.remove('location-shell');
+    }, []);
+
+    React.useEffect(() => {
+      const script = document.createElement('script');
+      script.type = 'module';
+      script.src = '../modules/olm-location-globe/assets/location-stage.js?v=20260427-git-extract1';
+      document.body.appendChild(script);
+      return () => script.remove();
+    }, []);
+
     return (
       <Page title="Our location — OLM">
-        {/* ─── Page head ─── */}
-        <PageHead
-          title={<>Sardinia.<br/>Our launch <Em>gateway.</Em></>}
-          lead="An obvious location for an obvious need. The Sardinian footprint sits inside an existing restricted airspace and maritime envelope, with industrial proximity to the European aerospace ecosystem — the natural place for defence, aerospace, aviation, and drone programs to come and iterate the technologies of tomorrow."
-        />
-
-        {/* ─── Atlas — contained, globe-only ─── */}
-        <iframe
-          src="../modules/sardinia-range-atlas/index.html?embed=globe&v=8"
-          title="Sardinia Range Atlas"
-          style={{ width: "100%", height: "min(54vh, 560px)", border: 0, background: "transparent", display: "block" }}
-        />
-
-        <section className="band" style={{ paddingTop: 16 }}>
-          <div className="container">
-
-            <div className="loc-coord-strip">
-              <div>
-                <div className="k">Latitude</div>
-                <div className="v">39.2238° N</div>
-              </div>
-              <div>
-                <div className="k">Longitude</div>
-                <div className="v">9.1217° E</div>
-              </div>
-              <div>
-                <div className="k">Timezone</div>
-                <div className="v">CET / UTC+1</div>
-              </div>
-              <div>
-                <div className="k">Sea corridor</div>
-                <div className="v">Tyrrhenian</div>
-              </div>
-              <div>
-                <div className="k">Airspace</div>
-                <div className="v">Restricted · eastward cleared</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ─── Supporting facts strip ─── */}
-        <section className="band">
-          <div className="container">
-            <Reveal style={{ marginBottom: 24 }}>
-              <h2 className="h2" style={{ maxWidth: "22ch" }}>
-                Position, corridor, <Em>proximity.</Em>
-              </h2>
-            </Reveal>
-            <Reveal className="loc-facts">
-              <div>
-                <div className="k">Position</div>
-                <div className="v">39.22° N · 9.12° E</div>
-                <div className="sub">Central-western Mediterranean, inside EU airspace.</div>
-              </div>
-              <div>
-                <div className="k">Corridor</div>
-                <div className="v">Eastward cleared today</div>
-                <div className="sub">Westward and broader envelopes as authorisation broadens.</div>
-              </div>
-              <div>
-                <div className="k">Proximity</div>
-                <div className="v">≤ 2 hr to Rome, Toulouse, Turin</div>
-                <div className="sub">Short-haul to the European aerospace industrial base.</div>
-              </div>
-            </Reveal>
-          </div>
-        </section>
-
-        {/* ─── Closing CTA ─── */}
-        <section className="band">
-          <div className="container">
-            <Reveal>
-              <h2 className="h2" style={{ maxWidth: "22ch" }}>
-                Planning a visit to <Em>Sardinia?</Em>
-              </h2>
-              <p className="lead" style={{ maxWidth: "62ch", marginTop: 18 }}>
-                Range walks, site briefs, and partner-desk time are available for cleared programs. Get in touch and we'll schedule access.
-              </p>
-              <div style={{ marginTop: 24 }}>
-                <a className="btn btn-primary" href="#"
-                  onClick={(e) => { e.preventDefault(); window.openPartnerDialog?.(); }}>
-                  <span>Partner with OLM</span><span className="arrow">→</span>
-                </a>
-              </div>
-            </Reveal>
-          </div>
-        </section>
+        <LocationGlobeMarkup/>
       </Page>
     );
   }
+
   ReactDOM.createRoot(document.getElementById('root')).render(<LocationPage/>);
 </script>
 </body>
