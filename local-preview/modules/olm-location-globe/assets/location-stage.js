@@ -1126,6 +1126,14 @@ function updateHud() {
   const zoomProgress = (ORBIT_MAX_DISTANCE - displayDistance) / (ORBIT_MAX_DISTANCE - ORBIT_MIN_DISTANCE);
   zoomThumb.style.top = `${(1 - clamp(zoomProgress, 0, 1)) * 100}%`;
 
+  // Publish zoom progress as a CSS variable so overlay chrome (e.g. the
+  // page title pinned to the empty left band) can react to camera-driven
+  // re-centering. 1 = closest (right-anchored globe, lots of left space);
+  // 0 = max distance (centered globe, no left space). The title overlay
+  // multiplies this with the scroll-based UI opacity so it fades
+  // whenever EITHER signal hides the empty band.
+  document.documentElement.style.setProperty("--stage-zoom-progress", clamp(zoomProgress, 0, 1).toFixed(3));
+
   // Ground stages — read HUD text from registry
   if (isRegisteredGroundMode(state.mode)) {
     const match = findLocationByMode(state.mode);
