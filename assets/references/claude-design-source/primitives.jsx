@@ -660,12 +660,20 @@ function Header() {
   const pageHref = (file) => inPagesDeep ? `${upToPages}${file}` : (inPages ? file : `pages/${file}`);
   const homeHref = inPages ? `${upToRoot}OLM Site v2.html` : "#top";
   const nav = [
-  { href: pageHref("about.html"), label: "About us" },
-  { href: pageHref("services.html"), label: "Services" },
-  { href: pageHref("location.html"), label: "Our location" },
-  { href: pageHref("roadmap.html"), label: "Roadmap" },
-  { href: pageHref("newsroom.html"), label: "Newsroom" },
-  { href: pageHref("contact.html"), label: "Contact" }];
+  { href: pageHref("about.html"), label: "About us", match: /\/about\.html$/ },
+  { href: pageHref("services.html"), label: "Services", match: /\/services\.html$/ },
+  { href: pageHref("location.html"), label: "Our location", match: /\/location\.html$/ },
+  { href: pageHref("roadmap.html"), label: "Roadmap", match: /\/roadmap\.html$/ },
+  { href: pageHref("newsroom.html"), label: "Newsroom", match: /\/newsroom\.html$/ },
+  { href: pageHref("contact.html"), label: "Contact", match: /\/contact\.html$/ }];
+
+  // Resolve which nav item (if any) corresponds to the page we're currently
+  // viewing — so the header can mark it with a persistent underline. The
+  // homepage gets a separate, more discreet treatment (see .is-home below):
+  // a thin line anchored to the top-left of the brand instead of underlining
+  // any one nav link, since "home" isn't in the nav.
+  const isHome = !inPages;
+  const activeHref = isHome ? null : (nav.find((n) => n.match.test(path)) || {}).href;
 
   const openPartner = (e) => {
     e.preventDefault();
@@ -674,12 +682,12 @@ function Header() {
   };
 
   return (
-    <header className={"site-header site " + (scrolled ? "scrolled" : "") + (menuOpen ? " nav-open" : "")}>
-      <a href={homeHref} className="brand">
+    <header className={"site-header site " + (scrolled ? "scrolled" : "") + (menuOpen ? " nav-open" : "") + (isHome ? " is-home" : "")}>
+      <a href={homeHref} className={"brand" + (isHome ? " brand-current" : "")} aria-current={isHome ? "page" : undefined}>
         <img src={`${upToRoot}assets/logo_header_white.png`} alt="OLM — Orbital Launch Means" />
       </a>
       <nav>
-        {nav.map((n) => <a key={n.href} href={n.href}>{n.label}</a>)}
+        {nav.map((n) => <a key={n.href} href={n.href} aria-current={n.href === activeHref ? "page" : undefined}>{n.label}</a>)}
         <MotionToggle variant="header" />
         <a href="#contact" className="btn btn-outline desktop-cta" style={{ marginLeft: 8 }}
         onClick={openPartner}>
@@ -785,7 +793,7 @@ function Header() {
         <ul className="mobile-nav-list">
           {nav.map((n, i) =>
             <li key={n.href} style={{ "--mn-i": i }}>
-              <a href={n.href} onClick={() => setMenuOpen(false)}>
+              <a href={n.href} onClick={() => setMenuOpen(false)} aria-current={n.href === activeHref ? "page" : undefined}>
                 <span className="mn-num">{String(i + 1).padStart(2, "0")}</span>
                 <span className="mn-label">{n.label}</span>
                 <span className="mn-arrow" aria-hidden="true">→</span>

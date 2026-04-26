@@ -219,6 +219,22 @@ header.site { z-index: 100; }
 }
 .site-header nav a:not(.btn):hover { color: #fff; transform: translateY(-1px); }
 .site-header nav a:not(.btn):hover::after { transform: scaleX(1); }
+/* ── Current-page indicator ──
+   When a nav link's href matches the page we're on, render the same
+   underline as the hover state — but anchored, slightly more discreet
+   (thinner stroke, lower opacity) so it reads as a quiet "you are here"
+   marker rather than a hover echo. The marker survives hover (a hovered
+   active link stays underlined). */
+.site-header nav a:not(.btn)[aria-current="page"] { color: #fff; }
+.site-header nav a:not(.btn)[aria-current="page"]::after {
+  transform: scaleX(1);
+  opacity: 0.6;
+  height: 1px;
+  /* Slight delay so the underline draws in AFTER the page paints, giving
+     it a subtle "settling" feel instead of appearing pre-rendered. */
+  transition: transform 520ms cubic-bezier(.2, .9, .3, 1.05) 220ms,
+              opacity 520ms ease 220ms;
+}
 .site-header nav a:not(.btn):active {
   transform: translateY(0) scale(0.94);
   transition-duration: 90ms;
@@ -3300,6 +3316,13 @@ html, body { overflow-x: clip; }
   .mobile-nav-list a:hover::after,
   .mobile-nav-list a:active::after,
   .mobile-nav-list a:focus-visible::after { transform: scaleX(1); }
+  /* Current-page state in the drawer — persistent underline + bumped
+     label brightness so the active page reads at a glance. */
+  .mobile-nav-list a[aria-current="page"]::after {
+    transform: scaleX(1);
+    opacity: 0.55;
+  }
+  .mobile-nav-list a[aria-current="page"] .mn-num { color: rgba(255,255,255,0.7); }
   .mobile-nav-list a:hover { padding-left: 12px; }
 
   /* In-drawer close button — sits where the user already looked when
