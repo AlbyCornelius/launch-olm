@@ -426,16 +426,16 @@ function SiteFooter() {
             <ul>
               <li><a className="link" href={pageHref("newsroom.html")}>Newsroom</a></li>
               <li><a className="link" href={pageHref("contact.html")}>Contact</a></li>
-              {/* Press kit — direct PDF download. `download` attr triggers a
-                  save dialog instead of opening the file in a new tab so a
-                  journalist hitting this from a mailing-list pickup gets
-                  the asset on disk in one click. Lives in /assets so it's
-                  served alongside the other static brand files. */}
+              {/* Press kit — emails the press contact instead of serving a
+                  PDF. The brand has no consolidated press-kit PDF yet; rather
+                  than ship a broken `download` link to /assets/OLM-Press-Kit.pdf
+                  (which doesn't exist), we route journalists to the press
+                  inbox so requests land with a human and we can send the
+                  current materials. Swap to a direct PDF download when the
+                  kit is finalised. */}
               <li>
                 <a className="link"
-                   href={iconPath("OLM-Press-Kit.pdf")}
-                   download="OLM-Press-Kit.pdf"
-                   target="_blank"
+                   href="mailto:communication@launch-olm.com?subject=Press%20kit%20request"
                    rel="noopener">Press kit</a>
               </li>
             </ul>

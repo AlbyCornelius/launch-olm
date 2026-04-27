@@ -31,7 +31,27 @@ const VELOCITY_DECAY = 0.952;
 const MAX_SPIN_VELOCITY = 0.128;
 const MAX_TILT_VELOCITY = 0.112;
 const MAX_ROLL_VELOCITY = 0.018;
-const TARGET_VISIBLE_DOT = 0.1;
+/* Marker visibility threshold — dot product between the location's
+   surface normal and the camera direction. Higher = stricter (the
+   marker has to be more centered on the visible hemisphere before
+   its label shows).
+
+   Tuning history:
+   • 0.10 — original; markers visible all the way out to the limb (~84°)
+   • 0.30 — first tighten; still showed limb-adjacent labels too eagerly
+   • 0.55 — current; ~57° cone from sub-camera point, requires the
+            marker to be solidly toward the center of the visible face
+            before appearing.
+
+   Reference points at the default orbit anchor (lon 9.25°E, lat 39.65°N):
+     • Sardinia (~9°E, 40°N)  → dot ≈ 1.0   (always visible, anchor)
+     • CSG Kourou (~52°W, 5°N) → dot ≈ 0.44  (excluded at 0.55, as the
+       user wants Kourou treated as out-of-frame in the default pose
+       to keep the initial composition uncluttered).
+
+   Picking, hover and click logic share this threshold so users can
+   only target what their eye treats as clearly in frame. */
+const TARGET_VISIBLE_DOT = 0.55;
 const SCROLL_HANDOFF_VIEWPORT_FACTOR = 0.72;
 const REDUCED_MOTION = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || false;
 const ORBIT_CAMERA_ANCHOR = {

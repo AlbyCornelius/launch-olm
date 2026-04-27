@@ -22,9 +22,35 @@ export const LOCATIONS = {
 };
 
 export const CAMERA_PRESETS = {
+  /* Default orbit pose — the very first frame the user sees, and
+     the camera position the page returns to after zooming out from
+     a stage. Tuned April 2026 by user direction:
+
+     Originally this was centered on Sardinia (9.25°E, 39.65°N)
+     since Sardinia is the home base. The framing was perfect for
+     showcasing Sardinia, but it placed CSG Kourou (52°W, 5°N) on
+     the visible western limb, which (combined with the new stricter
+     marker-visibility threshold) still occasionally let the Kourou
+     etiquette flicker on at the edge of frame.
+
+     Recentering the orbit on (13.25°E, 10.87°N) — central Africa
+     just above the equator — accomplishes two things:
+     • Sardinia sits in the upper-left of the visible disc, still
+       clearly identifiable as a marker, but no longer dominating.
+     • Kourou is now firmly off the visible hemisphere (great-circle
+       distance from the new anchor ≈ ~73°, dot ≈ 0.30 — well below
+       the 0.55 threshold), so its etiquette is reliably hidden in
+       the default pose. The user has to drag west to bring South
+       America into clear view, which is the intended affordance.
+
+     `returnOrbit` mirrors `orbitStart` so the camera returns to the
+     same composition after a Sardinia/Kourou stage zoom-out.
+
+     Distance / altitude unchanged — the user only adjusted lon/lat
+     when freezing the new default frame. */
   orbitStart: {
-    lon: 9.25,
-    lat: 39.65,
+    lon: 13.25,
+    lat: 10.87,
     altitudeKm: HIGH_EARTH_ALTITUDE_KM,
     distance: altitudeToDistance(HIGH_EARTH_ALTITUDE_KM)
   },
@@ -35,8 +61,8 @@ export const CAMERA_PRESETS = {
     distance: altitudeToDistance(DESCENT_ALTITUDE_KM)
   },
   returnOrbit: {
-    lon: 9.25,
-    lat: 39.65,
+    lon: 13.25,
+    lat: 10.87,
     altitudeKm: HIGH_EARTH_ALTITUDE_KM,
     distance: altitudeToDistance(HIGH_EARTH_ALTITUDE_KM)
   }

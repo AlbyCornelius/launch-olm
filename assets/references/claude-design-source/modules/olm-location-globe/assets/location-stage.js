@@ -31,7 +31,27 @@ const VELOCITY_DECAY = 0.952;
 const MAX_SPIN_VELOCITY = 0.128;
 const MAX_TILT_VELOCITY = 0.112;
 const MAX_ROLL_VELOCITY = 0.018;
-const TARGET_VISIBLE_DOT = 0.1;
+/* Marker visibility threshold — dot product between the location's
+   surface normal and the camera direction. Higher = stricter (the
+   marker has to be more centered on the visible hemisphere before
+   its label shows).
+
+   Tuning history:
+   • 0.10 — original; markers visible all the way out to the limb (~84°)
+   • 0.30 — first tighten; still showed limb-adjacent labels too eagerly
+   • 0.55 — current; ~57° cone from sub-camera point, requires the
+            marker to be solidly toward the center of the visible face
+            before appearing.
+
+   Reference points at the default orbit anchor (lon 9.25°E, lat 39.65°N):
+     • Sardinia (~9°E, 40°N)  → dot ≈ 1.0   (always visible, anchor)
+     • CSG Kourou (~52°W, 5°N) → dot ≈ 0.44  (excluded at 0.55, as the
+       user wants Kourou treated as out-of-frame in the default pose
+       to keep the initial composition uncluttered).
+
+   Picking, hover and click logic share this threshold so users can
+   only target what their eye treats as clearly in frame. */
+const TARGET_VISIBLE_DOT = 0.55;
 const SCROLL_HANDOFF_VIEWPORT_FACTOR = 0.72;
 const REDUCED_MOTION = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || false;
 const ORBIT_CAMERA_ANCHOR = {
@@ -46,6 +66,73 @@ const ORBIT_CENTER_LOOK_TARGET_MOBILE = new THREE.Vector3(-0.02, 0.04, 0);
 
 if ("scrollRestoration" in window.history) {
   window.history.scrollRestoration = "manual";
+}
+
+/* ───────── Session persistence + entry choreography ─────────
+   We want first arrival in a session (hard refresh / new tab) to play
+   the entry choreography — sky cross-fade + globe gliding in from the
+   right — but subsequent navigations away and back should drop the
+   user exactly where they left off in orbit. Sessionstorage scopes
+   that to the tab; closing it resets and the entry plays again.
+
+   What we persist:
+     • state.camera (lon/lat/distance/roll) — only while the user is
+       in pure orbit. Descent / Returning / ground views are transient
+       and we deliberately don't try to rehydrate them — too many
+       moving timers / dynamic targets, and the value to the user of
+       landing back at their orbit anchor is most of the benefit.
+     • state.scrollProgress — so the page-scroll offset is preserved.
+
+   How it gets used:
+     • On init, if a saved camera is present we skip the entry phase
+       and rehydrate immediately.
+     • If not, we spawn the camera off-axis west and animate to
+       orbitStart while a CSS class on <html> drives the sky/title
+       fade-in. */
+const SESSION_KEY_CAMERA = "olm:location:camera";
+const SESSION_KEY_SCROLL = "olm:location:scrollProgress";
+
+function loadSessionCamera() {
+  try {
+    const raw = window.sessionStorage?.getItem(SESSION_KEY_CAMERA);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    // Validate — if any field is missing or NaN, ignore the saved
+    // state and let the entry play. Cheap insurance against schema
+    // changes between deploys.
+    if (
+      typeof parsed?.lon === "number" && Number.isFinite(parsed.lon) &&
+      typeof parsed?.lat === "number" && Number.isFinite(parsed.lat) &&
+      typeof parsed?.distance === "number" && Number.isFinite(parsed.distance)
+    ) {
+      return {
+        lon: parsed.lon,
+        lat: parsed.lat,
+        distance: parsed.distance,
+        roll: typeof parsed.roll === "number" ? parsed.roll : 0
+      };
+    }
+  } catch (e) { /* sessionStorage disabled / quota / parse error — fall through */ }
+  return null;
+}
+
+function saveSessionCamera() {
+  // Only persist while in pure orbit. During descent/return/ground we
+  // leave the last orbit value intact so the user lands back there
+  // when they re-open the page mid-flight.
+  if (state.mode !== VIEW_STATES.ORBIT) return;
+  if (!state.camera) return;
+  try {
+    window.sessionStorage?.setItem(SESSION_KEY_CAMERA, JSON.stringify({
+      lon: state.camera.lon,
+      lat: state.camera.lat,
+      distance: state.camera.distance,
+      roll: state.camera.roll || 0
+    }));
+    if (typeof state.scrollProgress === "number") {
+      window.sessionStorage?.setItem(SESSION_KEY_SCROLL, String(state.scrollProgress));
+    }
+  } catch (e) { /* ignore — non-persistent fallback is fine */ }
 }
 
 const locationStage = document.querySelector(".location-stage");
@@ -149,8 +236,36 @@ function createGroundRenderer() {
 async function init() {
   initSiteChrome();
   document.documentElement.dataset.mode = state.mode;
-  state.camera = { ...CAMERA_PRESETS.orbitStart, roll: 0 };
-  state.scrollProgress = 0;
+
+  /* Try to rehydrate a previous orbit camera from this session.
+     If we find one the user is mid-session — we drop them back at
+     their last position with no entry choreography. If not, stamp
+     the doc with data-entry="playing" so the page CSS can pre-hide
+     the title and show the dawn-gradient sky, and spawn the camera
+     off-axis west so the entry animation has somewhere to glide
+     in from. */
+  const restoredCamera = loadSessionCamera();
+  let runEntry = false;
+  if (restoredCamera) {
+    state.camera = { ...CAMERA_PRESETS.orbitStart, ...restoredCamera };
+    document.documentElement.dataset.entry = "restored";
+    const savedScroll = parseFloat(window.sessionStorage?.getItem(SESSION_KEY_SCROLL) || "0");
+    state.scrollProgress = Number.isFinite(savedScroll) ? clamp(savedScroll, 0, 1) : 0;
+  } else {
+    // First arrival in this session — entry plays.
+    document.documentElement.dataset.entry = "playing";
+    state.camera = { ...CAMERA_PRESETS.orbitStart, roll: 0 };
+    state.scrollProgress = 0;
+    /* Pre-stamp a large negative entry offset on state so the FIRST
+       paint already shows the globe pushed off-screen right. The
+       entry animator below eases this value back to 0. The choice
+       of -2.6 was tuned empirically — orbitStart's natural look
+       target X is around -0.82, and at distance 1.x the camera FOV
+       is roughly ±0.6 in NDC-equivalent units, so -2.6 puts the
+       sphere safely past the right edge with margin to glide. */
+    state.entryLookOffset = -2.6;
+    runEntry = true;
+  }
   forceStageTop();
   setCameraFromGeo(state.camera);
   state.assets = preloadSceneAssets();
@@ -168,6 +283,60 @@ async function init() {
   preloadGroundImage("region");
   preloadGroundImage("sardinia");
   scheduleIdleWork(() => preloadGroundImage("kourou-site"), 420, 2600);
+
+  /* Drive the entry animation. We don't use animateCamera here —
+     the camera itself stays at orbitStart for the duration; what
+     animates is state.entryLookOffset (read by getOrbitLookTarget),
+     which biases the camera's look target so the globe slides in
+     from the right edge of the screen. setCameraFromGeo is invoked
+     every frame inside animate(), so we just mutate state and the
+     render loop picks it up. */
+  if (runEntry) {
+    const startOffset = state.entryLookOffset;
+    const duration = REDUCED_MOTION ? 0 : 1100;
+    const startTime = performance.now();
+    const tick = (now) => {
+      const t = clamp((now - startTime) / Math.max(1, duration), 0, 1);
+      const k = easeOutCubic(t);
+      state.entryLookOffset = startOffset * (1 - k);
+      setCameraFromGeo(state.camera); // re-apply now that look target moved
+      updateHud(); // refresh --globe-screen-x so chrome tracks during entry
+      if (t < 1) {
+        requestAnimationFrame(tick);
+      } else {
+        state.entryLookOffset = 0;
+        document.documentElement.dataset.entry = "settled";
+        // First post-entry persistence — saves the rest pose so an
+        // immediate refresh during the first 100ms after settle still
+        // lands the user back at orbitStart.
+        saveSessionCamera();
+      }
+    };
+    requestAnimationFrame(tick);
+  }
+
+  // Persist the camera as soon as we're idle so an immediate refresh
+  // before any user interaction still lands back here. We re-save on
+  // every pointerup / wheel-settle / mode change too (wired below).
+  window.addEventListener("beforeunload", saveSessionCamera);
+  // visibilitychange covers the tab-hide / mobile-background cases
+  // beforeunload doesn't reliably fire on (Safari, mobile Chrome).
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") saveSessionCamera();
+  });
+
+  /* Dev helper: window.replayLocationEntry() clears the saved
+     session camera and reloads. Surfaced on window so it can be
+     called from the console while iterating on the choreography
+     (the entry only plays on a fresh session, which is otherwise
+     a tab-close / private-window dance to test). */
+  window.replayLocationEntry = () => {
+    try {
+      window.sessionStorage?.removeItem(SESSION_KEY_CAMERA);
+      window.sessionStorage?.removeItem(SESSION_KEY_SCROLL);
+    } catch (e) {}
+    window.location.reload();
+  };
 }
 
 function updateSimpleClock() {
@@ -444,6 +613,9 @@ function onPointerUp(event) {
 function endDrag() {
   state.drag = null;
   state.lastInteraction = performance.now();
+  // Persist orbit pose after the user releases — sessionStorage write
+  // is a no-op outside ORBIT mode (saveSessionCamera guards itself).
+  saveSessionCamera();
 }
 
 function updateGroundPointer(event) {
@@ -492,6 +664,9 @@ function zoomBy(delta, options = {}) {
   const finish = () => {
     if (state.mode !== VIEW_STATES.ORBIT) setMode(VIEW_STATES.ORBIT);
     updateHud();
+    // Persist after a wheel/zoom-button settle so sessionStorage
+    // reflects the user's chosen orbit altitude.
+    saveSessionCamera();
   };
 
   if (options.animated) {
@@ -1126,6 +1301,14 @@ function updateHud() {
   const zoomProgress = (ORBIT_MAX_DISTANCE - displayDistance) / (ORBIT_MAX_DISTANCE - ORBIT_MIN_DISTANCE);
   zoomThumb.style.top = `${(1 - clamp(zoomProgress, 0, 1)) * 100}%`;
 
+  // Publish zoom progress as a CSS variable so overlay chrome (e.g. the
+  // page title pinned to the empty left band) can react to camera-driven
+  // re-centering. 1 = closest (right-anchored globe, lots of left space);
+  // 0 = max distance (centered globe, no left space). The title overlay
+  // multiplies this with the scroll-based UI opacity so it fades
+  // whenever EITHER signal hides the empty band.
+  document.documentElement.style.setProperty("--stage-zoom-progress", clamp(zoomProgress, 0, 1).toFixed(3));
+
   // Ground stages — read HUD text from registry
   if (isRegisteredGroundMode(state.mode)) {
     const match = findLocationByMode(state.mode);
@@ -1171,7 +1354,17 @@ function updateScrollHandoff() {
   const progress = isOrbitMode() ? clamp(window.scrollY / getScrollHandoffDistance(), 0, 1) : 0;
   state.scrollProgress = progress;
 
-  const uiOpacity = isOrbitMode() ? 1 - smoothstep(0.1, 0.72, progress) : 1;
+  /* uiOpacity drives the chrome (title, instructions, hud chip).
+     The user's brief: "have the title disappear FAST as we start
+     the scroll for a much-anticipated fade — the current is not
+     enough." Pulled the start point from 0.10 → 0.02 (begins
+     fading almost immediately on first scroll input) and the end
+     point from 0.72 → 0.32 (fully cleared by ~1/3 of the scroll
+     handoff range — well before the camera reaches the descent).
+     Scene/space opacities stay on their original curves so the
+     globe still fades in lockstep with the camera handoff, not
+     this faster chrome curve. */
+  const uiOpacity = isOrbitMode() ? 1 - smoothstep(0.02, 0.32, progress) : 1;
   const sceneOpacity = isOrbitMode() ? 1 - smoothstep(0.28, 0.68, progress) : 1;
   const spaceOpacity = isOrbitMode() ? 1 - smoothstep(0.36, 0.78, progress) : 1;
 
@@ -1234,7 +1427,18 @@ function getOrbitLookTarget(distance) {
   );
   const rightTarget = isCompactViewport() ? ORBIT_RIGHT_LOOK_TARGET_MOBILE : ORBIT_RIGHT_LOOK_TARGET;
   const centerTarget = isCompactViewport() ? ORBIT_CENTER_LOOK_TARGET_MOBILE : ORBIT_CENTER_LOOK_TARGET;
-  return rightTarget.clone().lerp(centerTarget, easeOutCubic(zoomOutProgress));
+  const base = rightTarget.clone().lerp(centerTarget, easeOutCubic(zoomOutProgress));
+  /* Entry choreography: while state.entryLookOffset is non-zero we
+     pull the look target further LEFT than the normal right-anchor.
+     Look target offset to the left → globe pushed off-screen RIGHT,
+     so as the offset eases back to 0 the planet slides in from the
+     right edge. The entry animator (kicked off in init) ramps this
+     value from -1 (fully off-screen-right) to 0 (rest pose) over
+     the entry duration. */
+  if (state.entryLookOffset && state.entryLookOffset !== 0) {
+    base.x += state.entryLookOffset;
+  }
+  return base;
 }
 
 function isCompactViewport() {
@@ -1572,10 +1776,19 @@ function getCompactUtcTime(date) {
 
 function getTimeHudLabel(date) {
   const zone = getShortTimeZone(date, "Europe/Rome");
+  /* Compact label avoids overflowing the centered HUD chip on
+     narrow desktops. The chip is sized for clarity (12px / wide
+     letter-spacing) and the previous "Rome 02:24:38 CEST · UTC
+     00:24:38" overflowed on viewports under ~1400px. UTC is
+     duplicate clock data — Rome local with its abbreviation
+     already tells the user the timezone, and visitors who need
+     UTC can do the offset arithmetic. Mobile path keeps its own
+     compact form because the chip there has its own layout
+     constraints (narrow widths, smaller font). */
   if (isCompactViewport()) {
     return `${getRomeTime(date).slice(0, 5)} ${zone} · ${getCompactUtcTime(date)} UTC`;
   }
-  return `Rome ${getRomeTime(date)} ${zone} · UTC ${getUtcTime(date)}`;
+  return `Rome ${getRomeTime(date)} ${zone}`;
 }
 
 // Texture generators for known stages — new locations can register theirs here

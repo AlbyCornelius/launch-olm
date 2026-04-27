@@ -13,6 +13,42 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://unpkg.com; frame-src 'self'; form-action 'self' mailto:; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
 <meta name="robots" content="index, follow">
 <meta name="description" content="OLM's location sandbox: an interactive Earth view into Sardinia, Zona Alpha, Tortoli, Elmas, and CSG Kourou Spaceport.">
+<script>
+  /* Pre-paint entry stamp — runs before stylesheets parse so the
+     [data-entry="playing"] CSS rule (which hides title + HUD chrome
+     during the entry animation) is active for the very first frame.
+
+     Why: the React tree mounts during HTMLParse → React render path
+     and stamps `data-entry` only AFTER `init()` runs (which awaits
+     createEarth). In the gap between document parse and init() we
+     would otherwise paint the chrome at full opacity for one frame,
+     then `data-entry="playing"` flips it to opacity 0, then the entry
+     animation eases it back in — the user sees that as a "double
+     flicker": chrome appears, vanishes, returns.
+
+     Stamping the attribute synchronously here in <head> closes the
+     gap. The detection logic mirrors location-stage.js's session
+     check exactly: if there's a saved camera, we're mid-session and
+     entry should NOT play (use "restored"); otherwise it's a fresh
+     arrival and entry should play. Subsequent state transitions
+     ("settled", etc.) are handled by location-stage.js as before.
+
+     Reduced-motion users skip the entry animation entirely; their
+     CSS rule under @media (prefers-reduced-motion: reduce) overrides
+     the playing-state opacity:0, so the chrome paints normally on
+     first frame. */
+  (function () {
+    try {
+      var saved = window.sessionStorage && sessionStorage.getItem("olm:location:camera");
+      document.documentElement.dataset.entry = saved ? "restored" : "playing";
+    } catch (_) {
+      // sessionStorage may be blocked (private mode etc.) — fall
+      // back to "playing"; the entry animation is the safe default
+      // and never persists side-effects.
+      document.documentElement.dataset.entry = "playing";
+    }
+  })();
+</script>
 <link rel="stylesheet" href="../assets/tokens.css">
 <link rel="stylesheet" href="../assets/site.css">
 <link rel="stylesheet" href="../modules/olm-location-globe/assets/location-stage.embed.css?v=20260427-git-extract1">
@@ -215,10 +251,21 @@
   [data-entry="settled"] .orbit-instructions,
   [data-entry="settled"] .hud-top,
   [data-entry="settled"] .hud-right {
-    /* animation-fill-mode: none (default) — once the keyframe ends,
-       opacity returns to the underlying calc() so scroll/zoom var
-       updates take over cleanly. */
-    animation: stage-chrome-fade-in 520ms cubic-bezier(.4, 0, .2, 1);
+    /* animation-fill-mode: backwards — applies the `from` keyframe
+       values (opacity:0) DURING the animation-delay window, not just
+       after t=delay. Without this, when data-entry flips from
+       "playing" → "settled", the [data-entry="playing"] rule that
+       held chrome at opacity:0 stops applying, and the element
+       reverts to its underlying calc'd opacity for the duration of
+       its animation-delay BEFORE the keyframe takes hold. The title
+       has the longest delay (240ms) so it was the most visible —
+       full-opacity flash → keyframe slams to 0 → fades back in.
+       Reads as a "double flicker" to the user. `backwards` fill
+       holds opacity:0 from the moment the rule applies through
+       delay-end, eliminating the flash. After the animation ends,
+       the default fill returns the element to its underlying
+       opacity so scroll/zoom var updates take over cleanly. */
+    animation: stage-chrome-fade-in 520ms cubic-bezier(.4, 0, .2, 1) backwards;
   }
   [data-entry="settled"] .orbit-instructions { animation-delay: 80ms; }
   [data-entry="settled"] .hud-top            { animation-delay: 140ms; }
