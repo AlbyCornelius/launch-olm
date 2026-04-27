@@ -381,7 +381,9 @@ function SiteFooter() {
   const pageHref = (file) => inPagesDeep ? `${upToPages}${file}` : (inPages ? file : `pages/${file}`);
   const legalHref = (file) => inPagesDeep ? file : (inPages ? `legal/${file}` : `pages/legal/${file}`);
   const iconPath = (file) => `${upToRoot}assets/${file}`;
-  const homeHref = `${upToRoot}/`;
+  // See Header in primitives.jsx — `${upToRoot}/` produces `"..//"` (malformed
+  // double-slash URL). Use `upToRoot` itself or `"./"` on the root page.
+  const homeHref = upToRoot || "./";
   const partners = [
   { name: "Elara Aerospace", logo: iconPath("partner_extra.png"), href: "https://www.elara-aerospace.com/", small: true },
   { name: "DASS", logo: iconPath("partner_dass.jpg"), href: "https://www.dassardegna.eu/en/", nofilter: true },

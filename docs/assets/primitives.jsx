@@ -687,7 +687,13 @@ function Header() {
   const upToPages = inPagesDeep ? "../" : "";       // from pages/legal/ → up one to pages/
   const upToRoot = inPagesDeep ? "../../" : (inPages ? "../" : "");
   const pageHref = (file) => inPagesDeep ? `${upToPages}${file}` : (inPages ? file : `pages/${file}`);
-  const homeHref = inPages ? `${upToRoot}/` : "#top";
+  // Home link: use the calculated `upToRoot` directly so we get a valid
+  // relative URL — `"../"` from /pages/, `"../../"` from /pages/legal/, and
+  // `"#top"` (anchor scroll-to-top) on the root page itself. The earlier
+  // form `${upToRoot}/` produced `"..//"`, a malformed double-slash URL that
+  // some hosts 404'd on and others silently rewrote — the bug surfaced as
+  // "the header logo doesn't go home from the location page."
+  const homeHref = inPages ? upToRoot : "#top";
   const nav = [
   { href: pageHref("about.html"), label: "About us", match: /\/about\.html$/ },
   { href: pageHref("services.html"), label: "Services", match: /\/services\.html$/ },
@@ -1125,7 +1131,9 @@ function ContactDialog({ open, onClose }) {
   const inPages = /\/pages\//.test(path);
   const inPagesDeep = /\/pages\/[^/]+\//.test(path);
   const upToRoot = inPagesDeep ? "../../" : (inPages ? "../" : "");
-  const homeHref = `${upToRoot}/`;
+  // See note in Header — `${upToRoot}/` produces `"..//"` which is
+  // a malformed URL. Use `upToRoot` directly (or `"./"` on the root page).
+  const homeHref = upToRoot || "./";
   // Partner dialog uses the overlook "OLM + trajectory" lockup — same mark
   // we use on the footer CTA, so the access request feels branded. Sized up
   // generously (140px) so it reads as a prominent moment, not chrome.
