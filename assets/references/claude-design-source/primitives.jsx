@@ -206,7 +206,7 @@ function initPointerGravity() {
     { sel: "h1, h2, .h1, .h2, .h1-display, .subpage-h1",        mode: "letter", strength: 7  },
     { sel: "h3, h4, h5, h6, .title, .news-h, .tl-h, .addr-h",   mode: "letter", strength: 5  },
     { sel: ".lead, .sub, .alt-lead, .alt-row-copy",             mode: "letter", strength: 4  },
-    { sel: ".eyebrow, .sub-eyebrow, .label, .pill, .alt, .k, .cert-label, .cert-slot, .partners-label",
+    { sel: ".eyebrow, .sub-eyebrow, .label, .pill, .alt, .k, .cert-label, .cert-slot, .partners-label, .orbit-instructions",
                                                                  mode: "letter", strength: 4  },
     /* Member detail card (about-page org-tree expansion) — most of these
        elements are <div>s carrying class names that don't match the generic
@@ -251,6 +251,35 @@ function initPointerGravity() {
        adjacent tiles, so hovering Dragan tugged Mads sympathetically. With
        pad:0, only the tile actually under the cursor reacts. */
     { sel: ".orgnode",                                          mode: "drift",  strength: 8, pad: 0 },
+    /* — Location page HUD chips —
+       The orbit overlay chrome (zoom rail) sits over the Three.js
+       canvas. Without an explicit rule these <div> wrappers don't
+       match any text-element selector and feel inert when the
+       cursor passes — even though their contents (text inside
+       the chips) do lean. Drift the wrapper itself by a small
+       amount so the whole chip nudges as a unit. pad:0 keeps the
+       field tight to the chip so cursor activity over the globe
+       doesn't tug them sympathetically from across the canvas.
+
+       .hud-top is intentionally NOT in this list. It's positioned
+       at viewport center via `left: 50%; transform: translateX(-50%)`,
+       and a wrapper drift would write to `style.transform` and clobber
+       that centering — the chip drifts *off* center on any pointer
+       move and never returns. Its inner <span>s already get
+       letter-ribbon drift from the generic text rules, so the chip
+       reads as alive without needing a wrapper-level lean.
+
+       .orbit-instructions is intentionally NOT in this list either.
+       Per feedback, the strip should react like the rest of the
+       site's body copy — letters pulling toward the cursor — not
+       jiggle as a unit. It's caught by the .orbit-instructions
+       letter rule below so splitToLetters runs on its content.
+
+       .stage-title is also NOT in this list — same reason: its
+       inner h1 + lead already get text-ribbon drift, and stacking
+       a wrapper drift on top would over-emphasize it relative to
+       the small HUD chips. */
+    { sel: ".hud-right",                                        mode: "drift",  strength: 5, pad: 0 },
     { sel: "a, button",                                         mode: "drift",  strength: 3  },
     { sel: "input, textarea, select",                           mode: "drift",  strength: 2  },
 

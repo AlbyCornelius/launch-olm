@@ -525,21 +525,27 @@ button {
 .hud-top {
   z-index: 12;
   top: 104px;
+  /* Fixed at viewport center. The chip disappears via the existing
+     [data-mode] rules below when the user zooms into a site, and
+     fades on scroll via --stage-ui-opacity inherited through the
+     [data-chrome] selector — no per-frame globe tracking needed. */
   left: 50%;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 24px;
-  padding: 0 10px;
-  border: 1px solid rgba(255, 255, 255, .065);
-  background: rgba(4, 10, 16, .12);
-  color: rgba(255, 255, 255, .46);
-  font: 700 9px/1 var(--mono);
+  gap: 14px;
+  min-height: 36px;
+  padding: 9px 20px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(4, 10, 16, .42);
+  color: rgba(255, 255, 255, .82);
+  font: 700 12px/1 var(--mono);
+  letter-spacing: .14em;
   text-transform: uppercase;
   transform: translateX(-50%);
-  backdrop-filter: blur(10px);
-  white-space: nowrap;
   transition: opacity 120ms linear, background 180ms ease, color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  backdrop-filter: blur(12px);
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
 }
 
 .orbit-instructions {
