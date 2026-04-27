@@ -1334,7 +1334,17 @@ function updateScrollHandoff() {
   const progress = isOrbitMode() ? clamp(window.scrollY / getScrollHandoffDistance(), 0, 1) : 0;
   state.scrollProgress = progress;
 
-  const uiOpacity = isOrbitMode() ? 1 - smoothstep(0.1, 0.72, progress) : 1;
+  /* uiOpacity drives the chrome (title, instructions, hud chip).
+     The user's brief: "have the title disappear FAST as we start
+     the scroll for a much-anticipated fade — the current is not
+     enough." Pulled the start point from 0.10 → 0.02 (begins
+     fading almost immediately on first scroll input) and the end
+     point from 0.72 → 0.32 (fully cleared by ~1/3 of the scroll
+     handoff range — well before the camera reaches the descent).
+     Scene/space opacities stay on their original curves so the
+     globe still fades in lockstep with the camera handoff, not
+     this faster chrome curve. */
+  const uiOpacity = isOrbitMode() ? 1 - smoothstep(0.02, 0.32, progress) : 1;
   const sceneOpacity = isOrbitMode() ? 1 - smoothstep(0.28, 0.68, progress) : 1;
   const spaceOpacity = isOrbitMode() ? 1 - smoothstep(0.36, 0.78, progress) : 1;
 
@@ -1746,10 +1756,19 @@ function getCompactUtcTime(date) {
 
 function getTimeHudLabel(date) {
   const zone = getShortTimeZone(date, "Europe/Rome");
+  /* Compact label avoids overflowing the centered HUD chip on
+     narrow desktops. The chip is sized for clarity (12px / wide
+     letter-spacing) and the previous "Rome 02:24:38 CEST · UTC
+     00:24:38" overflowed on viewports under ~1400px. UTC is
+     duplicate clock data — Rome local with its abbreviation
+     already tells the user the timezone, and visitors who need
+     UTC can do the offset arithmetic. Mobile path keeps its own
+     compact form because the chip there has its own layout
+     constraints (narrow widths, smaller font). */
   if (isCompactViewport()) {
     return `${getRomeTime(date).slice(0, 5)} ${zone} · ${getCompactUtcTime(date)} UTC`;
   }
-  return `Rome ${getRomeTime(date)} ${zone} · UTC ${getUtcTime(date)}`;
+  return `Rome ${getRomeTime(date)} ${zone}`;
 }
 
 // Texture generators for known stages — new locations can register theirs here
