@@ -1,0 +1,11 @@
+---
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+import PrivacyApp from "../../../apps/Privacy.jsx";
+---
+<SiteLayout
+  title="Privacy policy — OLM"
+  description="Privacy policy for OLM — Orbital Launch Means S.r.l. — describing the personal data we process, legal basis, and data-subject rights under the GDPR."
+  path="/pages/legal/privacy.html"
+>
+  <PrivacyApp routePath="/pages/legal/privacy.html" client:load />
+</SiteLayout>

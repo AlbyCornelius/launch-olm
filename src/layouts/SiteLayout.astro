@@ -1,0 +1,82 @@
+---
+const {
+  title = "OLM — Standardized. Scalable. Operational.",
+  description = "OLM — Orbital Launch Means. Operator of Europe's first continental, test and suborbital launch complex, anchored in Sardinia.",
+  path = "/",
+  extraStyles = [],
+  preloadEarth = false,
+} = Astro.props;
+
+const stylesheetUrls: string[] = extraStyles;
+const site = Astro.site ?? new URL("https://launch-olm.com");
+const canonical = new URL(path, site).toString();
+const image = new URL("/assets/logo_secondary_white_notagline.png", site).toString();
+const csp = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "frame-src 'self'",
+  "form-action 'self' mailto:",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "upgrade-insecure-requests",
+].join("; ");
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>{title}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+    <meta http-equiv="Content-Security-Policy" content={csp} />
+    <meta name="robots" content="index, follow" />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="OLM — Orbital Launch Means" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={image} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={image} />
+    <link rel="stylesheet" href="/assets/tokens.css" />
+    <link rel="stylesheet" href="/assets/site.css" />
+    {stylesheetUrls.map((href) => <link rel="stylesheet" href={href} />)}
+    {preloadEarth && (
+      <>
+        <link rel="modulepreload" href="/modules/olm-location-globe/assets/vendor/three/three.module.js" />
+        <link rel="preload" as="image" fetchpriority="high" crossorigin="anonymous" href="/modules/olm-location-globe/assets/textures/earth_atmos_2048.jpg" />
+      </>
+    )}
+    <script is:inline type="application/ld+json" set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "OLM — Orbital Launch Means S.r.l.",
+      url: site.toString(),
+      logo: image,
+      email: "contact@launch-olm.com",
+      sameAs: [
+        "https://www.linkedin.com/company/94142008",
+        "https://x.com/launch_olm",
+        "https://www.instagram.com/olm_launch/",
+        "https://www.youtube.com/@launch-OLM",
+        "https://www.crunchbase.com/organization/olm-86d3"
+      ]
+    })} />
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

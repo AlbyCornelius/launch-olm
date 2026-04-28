@@ -1503,11 +1503,12 @@ function setOrbitMarkersVisible(visible) {
 function addHtmlLabel(entry) {
   const node = document.createElement("div");
   node.className = "map-label";
+  node.setAttribute("aria-hidden", "true");
   const detail = entry.detail ? `<span>${escapeHtml(entry.detail)}</span>` : "";
   node.innerHTML = `<strong>${escapeHtml(entry.label)}</strong>${detail}`;
   if (entry.action) {
     node.classList.add("is-action");
-    node.tabIndex = 0;
+    node.tabIndex = -1;
     node.setAttribute("role", "button");
     node.setAttribute("aria-label", `${entry.label}: ${entry.detail}`);
     node.addEventListener("click", () => {
@@ -1523,18 +1524,26 @@ function addHtmlLabel(entry) {
   htmlLabels.push({ ...entry, node });
 }
 
+function setHtmlLabelVisible(entry, visible) {
+  entry.node.classList.toggle("visible", visible);
+  entry.node.setAttribute("aria-hidden", visible ? "false" : "true");
+  if (entry.action) {
+    entry.node.tabIndex = visible ? 0 : -1;
+  }
+}
+
 function updateLabels() {
   for (const entry of htmlLabels) {
     const modeMatches = labelModeMatches(entry.mode);
     if (!modeMatches) {
-      entry.node.classList.remove("visible");
+      setHtmlLabelVisible(entry, false);
       continue;
     }
 
     const world = entry.getWorldPosition();
     const visible = entry.mode !== "orbit" || world.clone().normalize().dot(camera.position.clone().normalize()) > TARGET_VISIBLE_DOT;
     if (!visible) {
-      entry.node.classList.remove("visible");
+      setHtmlLabelVisible(entry, false);
       continue;
     }
 
@@ -1545,7 +1554,7 @@ function updateLabels() {
     const onScreen = x > safeMargin && x < state.width - safeMargin && y > -80 && y < state.height + 80;
     entry.node.style.left = `${x}px`;
     entry.node.style.top = `${y}px`;
-    entry.node.classList.toggle("visible", onScreen);
+    setHtmlLabelVisible(entry, onScreen);
   }
 }
 

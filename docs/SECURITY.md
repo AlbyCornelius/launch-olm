@@ -1,6 +1,6 @@
 # OLM — Security & Production Hardening
 
-> **Status:** Pre-launch design prototype. The site is currently a static HTML/JS build with no backend. This document is the authoritative handover for the engineering team taking it to production. Read top-to-bottom before deploy.
+> **Status:** Pre-launch design prototype. The legacy `docs/` site remains as a fallback, while the production-ready prototype is moving to an Astro build in `src/` with static output in `dist/`. This document is the authoritative handover for the engineering team taking it to production. Read top-to-bottom before deploy.
 
 ## 1. What's already in the codebase
 
@@ -16,7 +16,7 @@ The design layer ships with a "first wall" of protections that work even on a st
 | **Email format** | RFC-style regex (not perfect, kills 99% of garbage) | `assets/primitives.jsx` |
 | **AI-bot blocklist** | `robots.txt` blocks GPTBot, ClaudeBot, CCBot, Google-Extended, PerplexityBot, Bytespider, Amazonbot, and ~25 more known training crawlers | `robots.txt` |
 | **Security disclosures** | RFC 9116 `/.well-known/security.txt` with a published `security@` contact | `.well-known/security.txt` |
-| **CSP (meta tag)** | Permissive Content-Security-Policy in every `<head>` — covers existing inline Babel + unpkg CDN, blocks anything else | every `*.html` head |
+| **CSP (meta tag)** | Build output removes runtime Babel and `unsafe-eval`; the legacy fallback still carries the older permissive CSP until retired | `src/layouts/SiteLayout.astro`, legacy `docs/**/*.html` |
 | **Other security metas** | `Referrer-Policy: strict-origin-when-cross-origin`, `format-detection: telephone=no`, `X-Content-Type-Options: nosniff` (where meta-supported) | every `*.html` head |
 | **Local-first persistence** | All form submissions are written to `localStorage` BEFORE any network call, so nothing is lost even if the backend hook fails | `assets/primitives.jsx` → `savePartnerSubmission` |
 
@@ -54,7 +54,7 @@ The CSP we ship as a `<meta>` is a fallback. The deploying CDN/origin **must** s
 ```
 Content-Security-Policy:
   default-src 'self';
-  script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com;
+  script-src 'self' 'unsafe-inline';
   style-src 'self' 'unsafe-inline';
   img-src 'self' data: blob:;
   font-src 'self' data:;
@@ -74,7 +74,7 @@ Cross-Origin-Opener-Policy:   same-origin
 Cross-Origin-Resource-Policy: same-site
 ```
 
-Once a build step is in place and Babel runs at compile time (not at runtime in the browser), drop `'unsafe-inline'` and `'unsafe-eval'` from `script-src` and use a per-request nonce. That's the prod-grade target.
+The Astro build removes runtime Babel and drops `'unsafe-eval'`. The remaining `'unsafe-inline'` allowance exists because Astro currently emits small inline hydration scripts in static output; the prod-grade target is to replace that with hashes/nonces or a deployment-level CSP header once the hosting layer is finalised.
 
 ### 2.3 TLS, DNS, and email auth
 
@@ -124,7 +124,7 @@ If the form endpoint runs on AWS Lambda / Cloudflare Workers (recommended over a
 
 ## 3. Operational practices
 
-- **Dependency hygiene.** Today the site loads React + Babel from unpkg with SRI hashes pinned to specific versions. Good. When build tooling is added, use `npm audit` / `pnpm audit` in CI, fail on `high` or `critical`.
+- **Dependency hygiene.** Build dependencies are pinned through `package-lock.json`. Use `npm audit` in CI, fail on `high` or `critical`, and review moderate findings before release.
 - **Secrets scanning.** `gitleaks` or GitHub secret scanning on every push.
 - **CI security.** No secret-bearing branches built on PRs from forks. Required reviewers on `main`.
 - **Quarterly review.** Re-run a basic external scan (Mozilla Observatory, securityheaders.com, ssllabs.com) every quarter; aim for A+ across the board.

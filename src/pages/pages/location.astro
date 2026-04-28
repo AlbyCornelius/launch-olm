@@ -1,0 +1,22 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import LocationApp from "../../apps/Location.jsx";
+import "../../styles/location-page.css";
+---
+<SiteLayout
+  title="Our location — OLM"
+  description="OLM's location sandbox: an interactive Earth view into Sardinia, Zona Alpha, Tortoli, Elmas, and CSG Kourou Spaceport."
+  path="/pages/location.html"
+  extraStyles={["/modules/olm-location-globe/assets/location-stage.embed.css?v=20260427-git-extract1"]}
+  preloadEarth={true}
+>
+  <script is:inline slot="head">
+    try {
+      var saved = window.sessionStorage && sessionStorage.getItem("olm:location:camera");
+      document.documentElement.dataset.entry = saved ? "restored" : "playing";
+    } catch (_) {
+      document.documentElement.dataset.entry = "playing";
+    }
+  </script>
+  <LocationApp routePath="/pages/location.html" client:load />
+</SiteLayout>
