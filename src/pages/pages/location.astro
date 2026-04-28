@@ -2,12 +2,14 @@
 import SiteLayout from "../../layouts/SiteLayout.astro";
 import LocationApp from "../../apps/Location.jsx";
 import "../../styles/location-page.css";
+
+const base = import.meta.env.BASE_URL;
 ---
 <SiteLayout
   title="Our location — OLM"
   description="OLM's location sandbox: an interactive Earth view into Sardinia, Zona Alpha, Tortoli, Elmas, and CSG Kourou Spaceport."
   path="/pages/location.html"
-  extraStyles={["/modules/olm-location-globe/assets/location-stage.embed.css?v=20260427-git-extract1"]}
+  extraStyles={[`${base}modules/olm-location-globe/assets/location-stage.embed.css?v=20260427-git-extract1`]}
   preloadEarth={true}
 >
   <script is:inline slot="head">

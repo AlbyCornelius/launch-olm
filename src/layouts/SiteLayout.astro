@@ -7,6 +7,7 @@ const {
   preloadEarth = false,
 } = Astro.props;
 
+const base = import.meta.env.BASE_URL;
 const stylesheetUrls: string[] = extraStyles;
 const site = Astro.site ?? new URL("https://launch-olm.com");
 const canonical = new URL(path, site).toString();
@@ -38,8 +39,8 @@ const csp = [
     <meta name="robots" content="index, follow" />
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+    <link rel="manifest" href={`${base}site.webmanifest`} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="OLM — Orbital Launch Means" />
     <meta property="og:title" content={title} />
@@ -50,13 +51,13 @@ const csp = [
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={image} />
-    <link rel="stylesheet" href="/assets/tokens.css" />
-    <link rel="stylesheet" href="/assets/site.css" />
+    <link rel="stylesheet" href={`${base}assets/tokens.css`} />
+    <link rel="stylesheet" href={`${base}assets/site.css`} />
     {stylesheetUrls.map((href) => <link rel="stylesheet" href={href} />)}
     {preloadEarth && (
       <>
-        <link rel="modulepreload" href="/modules/olm-location-globe/assets/vendor/three/three.module.js" />
-        <link rel="preload" as="image" fetchpriority="high" crossorigin="anonymous" href="/modules/olm-location-globe/assets/textures/earth_atmos_2048.jpg" />
+        <link rel="modulepreload" href={`${base}modules/olm-location-globe/assets/vendor/three/three.module.js`} />
+        <link rel="preload" as="image" fetchpriority="high" crossorigin="anonymous" href={`${base}modules/olm-location-globe/assets/textures/earth_atmos_2048.jpg`} />
       </>
     )}
     <script is:inline type="application/ld+json" set:html={JSON.stringify({

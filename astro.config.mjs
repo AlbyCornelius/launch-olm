@@ -3,6 +3,7 @@ import react from "@astrojs/react";
 
 export default defineConfig({
   site: "https://launch-olm.com",
+  base: process.env.OLM_BASE_PATH ?? "/",
   output: "static",
   outDir: "dist",
   build: {

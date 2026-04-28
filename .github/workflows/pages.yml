@@ -37,6 +37,8 @@ jobs:
 
       - name: Build static site
         run: npm run build
+        env:
+          OLM_BASE_PATH: /launch-olm/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
