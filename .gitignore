@@ -19,3 +19,8 @@ dist/
 # Test artifacts
 test-results/
 playwright-report/
+
+# Local tooling state (Claude Code, IDE caches, etc.)
+.claude/
+.vscode/
+.idea/
