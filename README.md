@@ -11,12 +11,14 @@ npm ci
 npm run dev
 npm run check
 npm run build
+npm run test:smoke
 npm run preview
 ```
 
 - `npm run dev` starts Astro on `127.0.0.1:4321`.
 - `npm run check` runs Astro diagnostics.
 - `npm run build` writes the static site to `dist/` and copies static owned assets.
+- `npm run test:smoke` runs the Layer 2 route smoke test against the built preview.
 - `npm run preview` serves the built `dist/` output locally.
 
 Optional form configuration lives in `.env`; copy `.env.example` and set `PUBLIC_OLM_FORM_ENDPOINT` only when a backend endpoint is ready. When it is blank, the partner form remains in prototype mode: validation runs and the submission is saved locally, but nothing is transmitted.
@@ -43,12 +45,15 @@ Optional form configuration lives in `.env`; copy `.env.example` and set `PUBLIC
 3. Keep GitHub Pages on `docs/` until the draft PR has visual, accessibility, security, and form QA approval.
 4. After approval, deploy Astro `dist/` from GitHub Actions artifacts. Do not commit `dist/`.
 
+The Pages deployment workflow lives at `.github/workflows/pages.yml` and publishes the generated `dist/` artifact from `main` or manual dispatch. If the repository is still configured for branch-based Pages, switch Pages source to GitHub Actions in repository settings before relying on the workflow.
+
 ## Production Checks
 
 Before release:
 
 - `npm run check`
 - `npm run build`
+- `npm run test:smoke`
 - `npm audit --omit=dev`
 - Verify `dist/` contains no runtime Babel, React development CDN, `unpkg.com`, `text/babel`, or `unsafe-eval`.
 - Verify partner dialog, contact form fallback, mobile nav, motion toggle, and Location globe flows.

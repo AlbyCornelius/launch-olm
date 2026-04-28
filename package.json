@@ -7,7 +7,8 @@
     "dev": "ASTRO_TELEMETRY_DISABLED=1 astro dev --host 127.0.0.1",
     "build": "ASTRO_TELEMETRY_DISABLED=1 astro build && node scripts/copy-static.mjs",
     "preview": "ASTRO_TELEMETRY_DISABLED=1 vite preview --host 127.0.0.1 --outDir dist",
-    "check": "ASTRO_TELEMETRY_DISABLED=1 astro check"
+    "check": "ASTRO_TELEMETRY_DISABLED=1 astro check",
+    "test:smoke": "playwright test tests/smoke.spec.mjs --reporter=list"
   },
   "dependencies": {
     "@astrojs/react": "^5.0.4",
@@ -20,6 +21,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.8",
+    "@playwright/test": "^1.59.1",
     "typescript": "^5.9.3"
   }
 }

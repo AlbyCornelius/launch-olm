@@ -16,6 +16,10 @@ dist/
 .env.local
 .env.*.local
 
+# Test artifacts
+test-results/
+playwright-report/
+
 # Large raw source assets (kept locally, not in repo — too heavy)
 # The optimized versions in docs/ ARE committed
 assets/raw/backgrounds/
