@@ -27,10 +27,3 @@ assets/raw/renders/*.png
 !assets/raw/renders/transparent/
 assets/raw/scene/OLM_website_baseline_upscaled_4x.png
 assets/raw/scene/OLM_website_baseline_upscaled_2x.png
-
-# Reference page screenshots (large PNGs, not needed in repo)
-assets/references/pages/*.png
-
-# Claude Design background photos in reference (duplicated in docs)
-assets/references/claude-design-source/bg_descent_top.png
-assets/references/claude-design-source/bg_descent_bottom.png
