@@ -11,7 +11,7 @@ export default defineConfig({
   integrations: [react()],
   vite: {
     build: {
-      sourcemap: true,
+      sourcemap: process.env.OLM_ENABLE_SOURCEMAPS === "1",
     },
   },
 });

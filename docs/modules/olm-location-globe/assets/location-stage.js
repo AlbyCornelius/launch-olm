@@ -52,6 +52,10 @@ const MAX_ROLL_VELOCITY = 0.018;
    Picking, hover and click logic share this threshold so users can
    only target what their eye treats as clearly in frame. */
 const TARGET_VISIBLE_DOT = 0.55;
+/* Labels use a stricter cone than marker visibility. This keeps limb markers
+   available as visual references while preventing edge labels from cluttering
+   the default composition or receiving keyboard focus while visually hidden. */
+const ORBIT_LABEL_VISIBLE_DOT = 0.68;
 const SCROLL_HANDOFF_VIEWPORT_FACTOR = 0.72;
 const REDUCED_MOTION = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || false;
 const ORBIT_CAMERA_ANCHOR = {
@@ -228,6 +232,29 @@ const groundImageCache = new Map();
 const groundImagePromises = new Map();
 const groundSurfaceCache = new Map();
 const groundSurfacePromises = new Map();
+let animationFrame = null;
+let stageInViewport = true;
+let forceRenderUntil = performance.now() + 1800;
+
+function wakeRender(duration = 900) {
+  forceRenderUntil = Math.max(forceRenderUntil, performance.now() + duration);
+  if (animationFrame == null) {
+    animationFrame = requestAnimationFrame(animate);
+  }
+}
+
+function shouldRenderFrame(now = performance.now()) {
+  if (document.visibilityState === "hidden") return false;
+  return (
+    stageInViewport ||
+    state.drag ||
+    state.transition ||
+    state.descentFlight ||
+    state.groundTransition ||
+    state.scrollLockUntil > now ||
+    now < forceRenderUntil
+  );
+}
 
 function createGroundRenderer() {
   return new SelfHostedTerrainGroundRenderer();
@@ -277,7 +304,7 @@ async function init() {
   updateHud();
   updateSimpleClock();
   window.setInterval(updateSimpleClock, 1000);
-  animate();
+  wakeRender(1800);
   // Show scene immediately — don't wait for textures
   renderer.render(scene, camera);
   preloadGroundImage("region");
@@ -487,6 +514,13 @@ function bindEvents() {
   });
   window.addEventListener("resize", resize);
   window.addEventListener("scroll", updateHeaderChrome, { passive: true });
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver((entries) => {
+      stageInViewport = entries.some((entry) => entry.isIntersecting);
+      if (stageInViewport) wakeRender(1200);
+    }, { rootMargin: "520px 0px" });
+    observer.observe(locationStage);
+  }
   updateHeaderChrome();
 }
 
@@ -530,6 +564,7 @@ function initSiteChrome() {
 function onPointerDown(event) {
   if (event.button !== 0) return;
   if (!isOrbitMode() && !isGroundClickableMode()) return;
+  wakeRender(1400);
   focusStage({ immediate: true });
   state.transition = null;
   state.drag = {
@@ -551,6 +586,7 @@ function onPointerDown(event) {
 }
 
 function onPointerMove(event) {
+  wakeRender(500);
   if (isGroundMode()) updateGroundPointer(event);
   if (!state.drag || !isOrbitMode()) return;
   event.preventDefault?.();
@@ -644,6 +680,7 @@ function onWheel(event) {
   event.preventDefault();
   focusStage({ immediate: true });
   state.transition = null;
+  wakeRender(700);
   zoomBy(delta, { animated: false, source: "wheel" });
 }
 
@@ -734,6 +771,7 @@ function startDescent(target = LOCATIONS.sardiniaFocus) {
 
   clearStageFocus();
   lockStageTop();
+  wakeRender(3600);
   setMode(VIEW_STATES.DESCENT);
   state.velocity.lon = 0;
   state.velocity.lat = 0;
@@ -789,6 +827,7 @@ function startDescent(target = LOCATIONS.sardiniaFocus) {
 }
 
 function enterStage(locationId, stageIndex, options = {}) {
+  wakeRender(1600);
   mountGroundRenderer();
   const location = getLocationById(locationId);
   if (!location) return;
@@ -864,6 +903,7 @@ function returnToOrbitView() {
   const returnToken = ++state.returnToken;
   clearStageFocus();
   lockStageTop(3600);
+  wakeRender(3600);
   sitePanel.hidden = true;
 
   const location = getLocationById(state.activeLocationId);
@@ -873,6 +913,7 @@ function returnToOrbitView() {
 
 function beginOrbitReturnFlight(location, returnToken = state.returnToken) {
   if (returnToken !== state.returnToken) return;
+  wakeRender(3200);
   setMode(VIEW_STATES.RETURNING);
   const targetCam = { ...CAMERA_PRESETS.returnOrbit };
 
@@ -1047,6 +1088,7 @@ function animateGroundCameraTo(stageId, duration, direction = "descent", fromPos
     to: toPose || cameraPoseFromPreset(preset),
     onComplete
   };
+  wakeRender(duration + 260);
 }
 
 function getGroundHandoffPreset(stageId, direction = "descent") {
@@ -1169,6 +1211,7 @@ function animateCamera(from, to, duration, easing, onComplete, options = {}) {
     onComplete,
     ...options
   };
+  wakeRender(duration + 260);
 }
 
 function tickDescentFlight(now) {
@@ -1230,7 +1273,8 @@ function tickTransition(now) {
 }
 
 function animate(now = performance.now()) {
-  requestAnimationFrame(animate);
+  animationFrame = null;
+  if (!shouldRenderFrame(now)) return;
   const frameDelta = clamp(now - state.lastFrame, 8, 34);
   state.lastFrame = now;
   if (state.scrollLockUntil > now) forceStageTop();
@@ -1264,9 +1308,13 @@ function animate(now = performance.now()) {
   groundAdapter.update(frameDelta);
   renderer.render(scene, camera);
   updateLabels();
+  if (shouldRenderFrame(performance.now())) {
+    animationFrame = requestAnimationFrame(animate);
+  }
 }
 
 function resize() {
+  wakeRender(900);
   const rect = stage.getBoundingClientRect();
   state.width = Math.max(1, rect.width);
   state.height = Math.max(1, rect.height);
@@ -1541,7 +1589,8 @@ function updateLabels() {
     }
 
     const world = entry.getWorldPosition();
-    const visible = entry.mode !== "orbit" || world.clone().normalize().dot(camera.position.clone().normalize()) > TARGET_VISIBLE_DOT;
+    const labelDot = world.clone().normalize().dot(camera.position.clone().normalize());
+    const visible = entry.mode !== "orbit" || labelDot > ORBIT_LABEL_VISIBLE_DOT;
     if (!visible) {
       setHtmlLabelVisible(entry, false);
       continue;

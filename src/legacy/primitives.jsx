@@ -276,6 +276,8 @@ function initPointerGravity() {
        a wrapper drift on top would over-emphasize it relative to
        the small HUD chips. */
     { sel: ".hud-right",                                        mode: "drift",  strength: 5, pad: 0 },
+    { sel: ".site-footer .partner-slot, .site-footer .footer-brand, .site-footer .social-row a, .site-footer .bottom a, .site-footer .motion-switch",
+                                                                 mode: "drift",  strength: 3, pad: 20 },
     { sel: "a, button",                                         mode: "drift",  strength: 3  },
     { sel: "input, textarea, select",                           mode: "drift",  strength: 2  },
 
@@ -390,6 +392,7 @@ function initPointerGravity() {
   const enroll = (node, rule) => {
     if (shouldSkipNode(node)) return;
     if (!isNearViewport(node)) return;
+    if (rule.mode === "letter" && node.closest(".site-footer")) return;
     if (rule.mode === "letter" && !hasUnsplitText(node) && node.querySelector?.(".pg-letter")) {
       return;
     }
@@ -659,6 +662,38 @@ function initPointerGravity() {
 function initPageAtmosphere() {
   initCloudReveal();
   initPointerGravity();
+  initIdleAssetWarmup();
+}
+
+function initIdleAssetWarmup() {
+  if (typeof window === "undefined") return;
+  if (window.__olmAssetWarmupStarted) return;
+  window.__olmAssetWarmupStarted = true;
+
+  const decodeSrc = (src) => {
+    if (!src) return;
+    const img = new Image();
+    img.decoding = "async";
+    img.src = src;
+    if (img.decode) img.decode().catch(() => {});
+  };
+
+  const run = () => {
+    decodeSrc("/assets/bg_descent_bottom.png");
+    document.querySelectorAll(".site-footer img").forEach((img) => {
+      if (img.complete) {
+        decodeSrc(img.currentSrc || img.src);
+        return;
+      }
+      if (img.decode) img.decode().catch(() => {});
+    });
+  };
+
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(run, { timeout: 1800 });
+  } else {
+    window.setTimeout(run, 600);
+  }
 }
 
 // ───────── Motion toggle ─────────

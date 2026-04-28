@@ -11,6 +11,11 @@ node_modules/
 dist/
 .astro/
 
+# Local configuration
+.env
+.env.local
+.env.*.local
+
 # Large raw source assets (kept locally, not in repo — too heavy)
 # The optimized versions in docs/ ARE committed
 assets/raw/backgrounds/

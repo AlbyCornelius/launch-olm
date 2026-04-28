@@ -1,6 +1,9 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+// One-shot migration from the legacy browser-Babel pages into Astro React apps.
+// Do not re-run after hand edits: this overwrites files in src/apps/.
+
 const root = process.cwd();
 
 const pages = [
