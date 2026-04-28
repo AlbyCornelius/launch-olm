@@ -19,11 +19,3 @@ dist/
 # Test artifacts
 test-results/
 playwright-report/
-
-# Large raw source assets (kept locally, not in repo — too heavy)
-# The optimized versions in docs/ ARE committed
-assets/raw/backgrounds/
-assets/raw/renders/*.png
-!assets/raw/renders/transparent/
-assets/raw/scene/OLM_website_baseline_upscaled_4x.png
-assets/raw/scene/OLM_website_baseline_upscaled_2x.png
