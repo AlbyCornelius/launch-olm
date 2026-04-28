@@ -1,0 +1,12 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+import HomeApp from "../apps/Home.jsx";
+---
+<SiteLayout
+  title="OLM — Standardized. Scalable. Operational."
+  description="OLM — Orbital Launch Means. Operator of Europe's first continental, test and suborbital launch complex, anchored in Sardinia. Authorisation in hand. Standardized. Scalable. Operational."
+  path="/"
+  extraStyles={["/assets/globe.css"]}
+>
+  <HomeApp client:load />
+</SiteLayout>

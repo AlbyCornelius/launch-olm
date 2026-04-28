@@ -1,0 +1,11 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import NewsroomApp from "../../apps/Newsroom.jsx";
+---
+<SiteLayout
+  title="Newsroom — OLM"
+  description="OLM newsroom and operations-letter register for concrete company, regulatory, partnership, and campaign updates."
+  path="/pages/newsroom.html"
+>
+  <NewsroomApp routePath="/pages/newsroom.html" client:idle />
+</SiteLayout>

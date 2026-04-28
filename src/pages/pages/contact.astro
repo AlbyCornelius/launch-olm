@@ -1,0 +1,11 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import ContactApp from "../../apps/Contact.jsx";
+---
+<SiteLayout
+  title="Contact — OLM"
+  description="Contact OLM's campaign desk, press office, and careers inbox, or request partner access for capability and roadmap detail."
+  path="/pages/contact.html"
+>
+  <ContactApp routePath="/pages/contact.html" client:idle />
+</SiteLayout>

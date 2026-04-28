@@ -1,0 +1,11 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import AboutApp from "../../apps/About.jsx";
+---
+<SiteLayout
+  title="About us — OLM"
+  description="OLM — operator of Europe's first continental, test and suborbital launch complex, anchored in Sardinia. Authorisation in hand; orbital on the roadmap."
+  path="/pages/about.html"
+>
+  <AboutApp routePath="/pages/about.html" client:idle />
+</SiteLayout>

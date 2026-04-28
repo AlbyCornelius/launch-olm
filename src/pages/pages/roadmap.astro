@@ -1,0 +1,11 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import RoadmapApp from "../../apps/Roadmap.jsx";
+---
+<SiteLayout
+  title="Roadmap — OLM"
+  description="OLM's roadmap: a one-year DEMO phase, commercial static tests, PISQ static firing, and the path toward a standing European launch envelope."
+  path="/pages/roadmap.html"
+>
+  <RoadmapApp routePath="/pages/roadmap.html" client:idle />
+</SiteLayout>

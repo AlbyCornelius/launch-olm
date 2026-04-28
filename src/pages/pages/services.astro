@@ -1,0 +1,12 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import ServicesApp from "../../apps/Services.jsx";
+import "../../styles/services-page.css";
+---
+<SiteLayout
+  title="Services — OLM"
+  description="OLM builds and operates the regulatory, range, propulsion-testing, and payload infrastructure behind a European launch and aerospace test complex."
+  path="/pages/services.html"
+>
+  <ServicesApp routePath="/pages/services.html" client:idle />
+</SiteLayout>
